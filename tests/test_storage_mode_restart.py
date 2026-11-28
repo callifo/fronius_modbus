@@ -1060,7 +1060,7 @@ async def test_a_mode_at_0_w_stays_after_a_restart_without_a_write(
     assert state_of(hass, entry, "ext_control_mode", "select") == shown
     await entry.runtime_data.modbus.async_refresh()
     await hass.async_block_till_done()
-    assert float(state_of(hass, entry, limit, "number")) == 0
+    assert state_of(hass, entry, limit, "number") == "0.0"
     for _ in range(MODE_WRITE_GRACE_POLLS - 1):
         await entry.runtime_data.modbus.async_refresh()
     await hass.async_block_till_done()

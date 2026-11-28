@@ -414,8 +414,8 @@ class FroniusModbusCoordinator(DataUpdateCoordinator[ModbusPoll]):
         again = frozenset(name for name, unit in late.items() if unit in followed)
         for name in sorted(again):
             _LOGGER.info(
-                "%s answered late again after its automatic reload; its entities "
-                "and its place come with the next reload of the entry",
+                "%s answered late again; it has used its automatic reload for "
+                "this Home Assistant run",
                 name,
             )
         self._built_for |= again

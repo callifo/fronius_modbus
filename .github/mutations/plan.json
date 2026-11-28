@@ -5187,6 +5187,13 @@
     "tests": "saved_data_that_names_no_mode_of_these_registers_is_ignored"
   },
   {
+    "label": "storage: a grid power of 0 is not -0",
+    "path": "custom_components/fronius_modbus/fronius_modbus_api/storage.py",
+    "old": "    return abs(min(rate, 0.0))\n",
+    "new": "    return max(-rate, 0.0)\n",
+    "tests": "share_of_0_w_reads_as_0_not_minus_0"
+  },
+  {
     "label": "select: the saved data is handed on",
     "path": "custom_components/fronius_modbus/select.py",
     "old": "        restore_fn(self._runtime, last.as_dict())\n",

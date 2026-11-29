@@ -397,9 +397,9 @@ class FroniusModbusCoordinator(DataUpdateCoordinator[ModbusPoll]):
     def _late_again(self, answered: frozenset[str]) -> frozenset[str]:
         """The Datamanager meters that answered late after their one reload.
 
-        They are counted as built: their entities and their place come with the
-        next reload of the entry, not with another automatic one. The other late
-        meters are noted, as this answer is their one reload.
+        They are counted as built: their entities are there already, and no
+        other automatic reload follows in this Home Assistant run. The other
+        late meters are noted, as this answer is their one reload.
         """
         entry = assume_present(self.config_entry)
         if not entry.data.get(CONF_DATAMANAGER) or self._built_for is None:

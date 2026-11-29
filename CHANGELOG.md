@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.5.0b1
+
+Released 2026-11-29. Older inverters with a Datamanager (SnapINverter, Symo Hybrid) are read with their smart meters, also several inverters on one Datamanager, and the technician role shows its export limit. None of this is confirmed on a device yet. A storage mode at 0 W stays after a restart while the inverter holds the same values.
 
 ### Added
 - The smart meters of a Datamanager (SnapINverter, Symo Hybrid) are read, on Modbus units 240 to 244. This follows Fronius' manual and is not confirmed on a device yet (issue 110). `Load` is unknown while several inverters share the Datamanager, as one entry reads one of them, unless the meter is installed in the consumption path.

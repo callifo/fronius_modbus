@@ -178,6 +178,14 @@ def _mode_left() -> ControlRefused:
     )
 
 
+def _negative_share(rate: float) -> float:
+    """How far ``rate`` is below 0, as a positive percent.
+
+    A negation turned a rate of 0 into -0.0, which a number showed as -0.0 W.
+    """
+    return abs(min(rate, 0.0))
+
+
 def _watts_to_percent(watts: float, maximum_w: float) -> float:
     if maximum_w <= 0:
         return 0.0
@@ -450,7 +458,7 @@ class StorageControl:
     def grid_charge_power_pct(self) -> float | None:
         """The negative share of OutWRte, as a positive percent, or None before the first update."""
         rates = self._rates
-        return None if rates is None else max(-rates[1], 0.0)
+        return None if rates is None else _negative_share(rates[1])
 
     @property
     def charge_limit_pct(self) -> float | None:
@@ -462,7 +470,7 @@ class StorageControl:
     def grid_discharge_power_pct(self) -> float | None:
         """The negative share of InWRte, as a positive percent, or None before the first update."""
         rates = self._rates
-        return None if rates is None else max(-rates[0], 0.0)
+        return None if rates is None else _negative_share(rates[0])
 
     @property
     def soc_minimum(self) -> int | None:

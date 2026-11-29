@@ -2,6 +2,7 @@
 
 import json
 import logging
+import math
 import pathlib
 
 import pytest
@@ -67,6 +68,14 @@ def test_a_consumption_meter_reports_its_own_power_signed():
     """A consumption-path meter reports load directly, generation in that path included."""
     assert _load(meter_location=1, meter_power_w=-450.0) == 450.0
     assert _load(meter_location=1, meter_power_w=200.0) == -200.0
+
+
+def test_a_consumption_meter_at_0_w_gives_a_load_of_0_not_minus_0():
+    """Load showed -0.0 W while the meter in the consumption path read 0 W."""
+    load = _load(meter_location=1, meter_power_w=0.0)
+
+    assert load == 0.0
+    assert math.copysign(1.0, load) == 1.0
 
 
 @pytest.mark.parametrize("location", [256, 300, 511])

@@ -3500,6 +3500,13 @@
     "tests": "subload_meter_gives_no_load"
   },
   {
+    "label": "derived: a load of 0 is not -0",
+    "path": "custom_components/fronius_modbus/derived.py",
+    "old": "        return round(0.0 - meter_power_w, 2)\n",
+    "new": "        return round(-meter_power_w, 2)\n",
+    "tests": "consumption_meter_at_0_w_gives_a_load_of_0_not_minus_0"
+  },
+  {
     "label": "web client: the consumption meter leads a sub-meter",
     "path": "custom_components/fronius_modbus/froniuswebclient.py",
     "old": "            meter[\"location\"] != METER_LOCATION_CONSUMPTION,\n",
@@ -5185,6 +5192,13 @@
     "old": "    if type(mode) is not int or not (_is_rate(in_rate) and _is_rate(out_rate)):\n        return None\n",
     "new": "",
     "tests": "saved_data_that_names_no_mode_of_these_registers_is_ignored"
+  },
+  {
+    "label": "storage: a grid power of 0 is not -0",
+    "path": "custom_components/fronius_modbus/fronius_modbus_api/storage.py",
+    "old": "    return abs(min(rate, 0.0))\n",
+    "new": "    return max(-rate, 0.0)\n",
+    "tests": "share_of_0_w_reads_as_0_not_minus_0 or stays_after_a_restart_without_a_write"
   },
   {
     "label": "select: the saved data is handed on",

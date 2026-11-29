@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import logging
+import math
 from types import SimpleNamespace
 
 from modbus_connection import ServerDeviceFailureError
@@ -67,6 +68,40 @@ async def test_auto_on_the_device_reads_as_auto(control):
         0.0,
     )
     assert control.soc_minimum == 5
+
+
+# (StorCtl_Mod, InWRte, OutWRte) with no grid power: Auto, a PV charge limit,
+# a discharge limit, both block modes and both grid modes at 0 W.
+NO_GRID_POWER_IMAGES = [
+    (0, 10000, 10000),
+    (1, 5000, 10000),
+    (2, 10000, 5000),
+    (3, 0, 10000),
+    (3, 10000, 0),
+    (2, 10000, 0),
+    (1, 0, 10000),
+]
+SHARES = [
+    "charge_limit_pct",
+    "discharge_limit_pct",
+    "grid_charge_power_pct",
+    "grid_discharge_power_pct",
+]
+
+
+@pytest.mark.parametrize("image", NO_GRID_POWER_IMAGES)
+@pytest.mark.parametrize("share", SHARES)
+async def test_a_share_of_0_w_reads_as_0_not_minus_0(inverter_unit, image, share):
+    """A grid power number showed -0.0 W at a rate of 0, as in a grid mode at 0 W."""
+    stor_ctl_mod, in_w_rte, out_w_rte = image
+    control = await _control_on(
+        inverter_unit,
+        {STOR_CTL_MOD: stor_ctl_mod, IN_W_RTE: in_w_rte, OUT_W_RTE: out_w_rte},
+    )
+
+    value = getattr(control, share)
+
+    assert math.copysign(1.0, value) == 1.0
 
 
 @pytest.mark.parametrize(

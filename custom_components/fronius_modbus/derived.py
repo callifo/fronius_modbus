@@ -99,7 +99,8 @@ def household_load(
         return None
     # A sub-meter (locations 256 to 511) measures one circuit, not the house.
     if meter_location == METER_LOCATION_CONSUMPTION:
-        return round(-meter_power_w, 2)
+        # A subtraction, not a negation: -0.0 showed as a load of -0.0 W.
+        return round(0.0 - meter_power_w, 2)
     if meter_location != METER_LOCATION_FEED_IN or inverter_power_w is None:
         return None
     if sample_window_s > LOAD_SAMPLE_WINDOW_S:

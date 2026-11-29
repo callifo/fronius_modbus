@@ -522,6 +522,9 @@ async def test_a_meter_busy_at_every_search_reloads_the_entry_once(
     assert len(searches) == 2 * len(DATAMANAGER_METER_UNIT_IDS)
     assert state_of(hass, entry, "meter_241_power") == "30.0"
     assert "meter_241 answered late again" in caplog.text
+    # Its entities are there already, and a later search may still miss its place.
+    assert "used its automatic reload for this Home Assistant run" in caplog.text
+    assert "come with the next reload" not in caplog.text
 
 
 async def test_a_meter_silent_until_after_every_first_poll_reloads_once(

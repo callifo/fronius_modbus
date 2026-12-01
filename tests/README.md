@@ -17,7 +17,8 @@ pins, the test suite with its coverage floor, the same for the minimum Home Assi
 stopping at the first failure. The Test workflow runs the same set; a guard in
 `tests/test_guards.py` fails if the two ever drift apart. The HACS and hassfest
 validations are CI-only workflows and are not part of this script. So is
-Next Home Assistant (`.github/workflows/ha-next.yml`): weekly, it runs the
+Next Home Assistant (`.github/workflows/ha-next.yml`): weekly, by hand, and on
+a pull request that changes the check or what it installs, it runs the
 suite against the newest Home Assistant on PyPI, a beta included. Red there
 is an early warning about that release, not a failure of the branch. Anything
 machine-local arrives through the environment:

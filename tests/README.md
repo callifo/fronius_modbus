@@ -74,7 +74,8 @@ because the thing it prevents happened, here or in a sibling project.
 | `test_imports.py` | Every module imports outside the author's own tree - the `from config.custom_components...` line that shipped on main cannot ship again |
 | `test_entity_table.py` | Every legacy unique-id key is still registered and translated (`legacy_unique_ids.json`) |
 | `test_api_is_ha_free.py` | The device library under `fronius_modbus_api/` imports no Home Assistant |
-| `test_deprecated_constants.py` | No Home Assistant constant with an announced removal is used; Home Assistant logs such a use at import, where the check in `conftest.py` cannot see it, so the package is imported in a subprocess and what Home Assistant logs is read |
+| `test_deprecated_constants.py` | No Home Assistant constant with an announced removal is used: a name scan over the package, for what the Home Assistant under test does not report yet |
+| `test_deprecations.py` | Every deprecation report Home Assistant logs about the integration fails the run: during a test, at collection, after the last test, or while the package is imported at the end of every run (`deprecations.py`, wired up in `__init__.py` and `conftest.py`). The tests produce each of Home Assistant's report wordings from Home Assistant itself, so a reworded report turns this red instead of leaving the check blind. A test that stops the check hearing (a raised log level, `logging.disable`) fails too, and a `DeprecationWarning` from the package is an error (`filterwarnings` in `pyproject.toml`) |
 | `test_mutation_harness.py` | The mutation run fails loudly rather than printing "all caught" without having checked |
 | `test_mypy_scope.py` | Every module is in the mypy scope or carries a written reason why not yet |
 | `test_platform_entities.py` | Every platform builds its entities through the one shared helper |

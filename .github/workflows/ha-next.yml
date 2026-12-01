@@ -1,0 +1,117 @@
+name: Next Home Assistant
+
+# CI tests the Home Assistant releases the integration promises. This takes
+# the newest release on PyPI, beta included -- while a beta is out, one
+# release ahead -- so whatever it removes or newly reports as deprecated turns
+# up while there is time to change it. Weekly and by hand, and on a pull
+# request that changes the check or what it installs. Red here means that
+# release, not this branch: a warning, not a merge gate. In a public
+# repository GitHub disables a schedule after 60 days without activity;
+# re-enable it in the Actions tab.
+on:
+  schedule:
+    - cron: "11 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/ha-next.yml
+      - .github/scripts/core_modbus_pins.py
+      - tests/__init__.py
+      - tests/conftest.py
+      - tests/deprecations.py
+      - tests/ha_test_plugin.py
+      - tests/import_check.py
+      - pyproject.toml
+      - requirements.txt
+      - custom_components/fronius_modbus/manifest.json
+
+permissions:
+  contents: read
+
+jobs:
+  next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      # The newest release, betas included, and whether the test plugin is
+      # out for it: it carries the version of the Home Assistant it pins.
+      # Without it only the import check can run.
+      - name: Find the newest Home Assistant and its test harness
+        id: versions
+        shell: python
+        run: |
+          import json, os, re, urllib.request
+
+          def pypi(name):
+              with urllib.request.urlopen(
+                  f"https://pypi.org/pypi/{name}/json", timeout=30
+              ) as answer:
+                  return json.load(answer)
+
+          def order(version):
+              year, month, patch, beta = re.fullmatch(
+                  r"(\d+)\.(\d+)\.(\d+)(?:b(\d+))?", version
+              ).groups()
+              final = beta is None
+              return int(year), int(month), int(patch), final, int(beta or 0)
+
+          def available(name):
+              return {
+                  version
+                  for version, files in pypi(name)["releases"].items()
+                  if re.fullmatch(r"\d+\.\d+\.\d+(b\d+)?", version)
+                  and files
+                  and not all(file["yanked"] for file in files)
+              }
+
+          newest = max(available("homeassistant"), key=order)
+          harness = newest in available("pytest-homeassistant")
+          final = "b" not in newest
+          print(f"Home Assistant {newest}; test plugin for it: {harness}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"homeassistant={newest}\n")
+              output.write(f"harness={str(harness).lower()}\nfinal={str(final).lower()}\n")
+      - name: Install it
+        env:
+          HOMEASSISTANT: ${{ steps.versions.outputs.homeassistant }}
+          HARNESS: ${{ steps.versions.outputs.harness }}
+        # What the current job of the Test workflow installs, at this
+        # release: the integration shares core's Modbus connection, so the
+        # Modbus libraries are the ones this Home Assistant pins.
+        run: |
+          if [[ "$HARNESS" == true ]]; then
+            # Named with its version: pip does not pick a beta by itself.
+            pip install "pytest-homeassistant==$HOMEASSISTANT" pytest-timeout -r requirements.txt
+          else
+            mapfile -t requirements < <(jq -r '.requirements[]' custom_components/fronius_modbus/manifest.json)
+            pip install "homeassistant==$HOMEASSISTANT" "${requirements[@]}"
+          fi
+          pip install $(python .github/scripts/core_modbus_pins.py)
+      - name: Import every module
+        run: python -m tests.import_check
+      - name: Run the tests
+        if: steps.versions.outputs.harness == 'true'
+        # -m "" runs the end-to-end tests pyproject.toml deselects by
+        # default. The gitleaks allowlist tests are left to the Test workflow:
+        # they need its gitleaks binary and do not depend on Home Assistant.
+        run: python -m pytest tests/ -q -m "" --ignore=tests/test_secret_scan.py
+      - name: Say what did not run
+        if: steps.versions.outputs.harness != 'true'
+        env:
+          HOMEASSISTANT: ${{ steps.versions.outputs.homeassistant }}
+          FINAL: ${{ steps.versions.outputs.final }}
+        # Red for a final release: a test plugin that stopped coming would
+        # otherwise leave this run green on an ever older Home Assistant.
+        run: |
+          message="No test plugin for Home Assistant $HOMEASSISTANT: only the import check ran"
+          if [[ "$FINAL" == true ]]; then
+            echo "::error::$message"
+            exit 1
+          fi
+          echo "::notice::$message"

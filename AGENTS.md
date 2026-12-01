@@ -57,7 +57,11 @@ above: with both installed, pytest stops at startup with
   `tests/test_secret_scan.py` skip locally but fail in CI.
 - `MIN_HA_PYTHON=<second venv> check.sh` repeats the suite on the minimum Home
   Assistant from `hacs.json`. CI always runs that; locally it is optional.
-- hassfest and HACS validation exist only as CI workflows.
+- hassfest and HACS validation exist only as CI workflows, and so does
+  `ha-next.yml`: the suite against the newest Home Assistant, beta included,
+  weekly, by hand, and on a pull request that changes the check or what it
+  installs. A red run there warns about that release; it does not block a
+  merge.
 
 Minimum loop after any change: `ruff check`, `ruff format --check`, `mypy`,
 `pytest -m ""`. Add the mutation run when you touched a write path, a

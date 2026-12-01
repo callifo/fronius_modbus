@@ -1,7 +1,9 @@
 """Shared fixtures: the captured inverter replayed into the in-memory Modbus backend."""
 
+from collections.abc import Generator, Iterator
 import json
 import pathlib
+import sys
 from typing import Any
 
 from modbus_connection import GatewayTargetError
@@ -13,6 +15,7 @@ from custom_components.fronius_modbus import datamanager, froniuswebclient
 from custom_components.fronius_modbus.datamanager import DeviceFamily
 from homeassistant.config_entries import ConfigEntries, ConfigEntry, ConfigEntryState
 
+from .deprecations import REPORTS, assert_listening, import_every_module
 from .durations import SLOW_TEST_SECONDS, over_budget
 
 # Summed per test across setup, call and teardown, and read at the end of the
@@ -38,13 +41,46 @@ def pytest_runtest_logreport(report):
     _durations[report.nodeid] = _durations.get(report.nodeid, 0.0) + report.duration
 
 
-def pytest_sessionfinish(session, exitstatus):
+def pytest_sessionfinish(session: pytest.Session) -> None:
+    """Turn a run red on what no single test could see."""
+    _no_report_after_the_last_test(session)
+    _no_test_over_budget(session)
+
+
+def _no_report_after_the_last_test(session: pytest.Session) -> None:
+    """Fail the run on a Home Assistant report no test was there to see.
+
+    Reports after the last test's own check, such as from a session
+    fixture torn down with it, and deprecated constants in modules the
+    selected tests never imported, or that do not import at all. A run that
+    already failed is only told: its exit status says more about what went
+    wrong, and nothing is imported over a collection error. Under xdist,
+    only the controller's own imports count here.
+    """
+    would_pass = session.exitstatus in (
+        pytest.ExitCode.OK,
+        pytest.ExitCode.NO_TESTS_COLLECTED,
+    )
+    problems = []
+    if would_pass:
+        try:
+            import_every_module()
+        except Exception as error:
+            problems.append(f"importing the integration failed: {error!r}")
+    problems += [record.getMessage() for record in REPORTS.take()]
+    for problem in problems:
+        sys.stderr.write(f"Home Assistant reported after the last test: {problem}\n")
+    if problems and would_pass:
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+def _no_test_over_budget(session: pytest.Session) -> None:
     """Turn a green run red when a test ran far longer than it should.
 
     Only a green one: a failing suite has more urgent news, and a test that is
     slow *because* it failed is not the subject here.
     """
-    if exitstatus != pytest.ExitCode.OK:
+    if session.exitstatus != pytest.ExitCode.OK:
         return
 
     late = over_budget(_durations, session.config.getoption("--slow-test-seconds"))
@@ -300,18 +336,29 @@ def reload_requests(monkeypatch, _no_reload_of_an_entry_not_loaded) -> list[str]
 
 
 @pytest.fixture(autouse=True)
-def _no_deprecated_home_assistant_calls(caplog):
-    """Fail a test in which Home Assistant reports a deprecated call by this integration.
+def no_deprecation_reported() -> Iterator[None]:
+    """Fail a test during which Home Assistant reported the integration.
 
-    Home Assistant only logs such a call, so a green test hid one that will stop
-    working in a later release (device_registry.async_get_device, 2026.9).
+    What arrived before it fails it too: a deprecated constant reports while
+    the tests are collected, and the first test of a run -- or of each xdist
+    worker -- is where that can still fail something. Autouse here, above
+    the test modules, so pytest sets it up before their fixtures and hass:
+    it outlasts Home Assistant and also sees what it reports while stopping.
+    The other autouse fixtures in this file start no Home Assistant, so
+    their order against this one does not matter.
     """
+    REPORTS.check("before this test, outside any test")
     yield
-    reports = [
-        record.getMessage()
-        for phase in ("setup", "call")
-        for record in caplog.get_records(phase)
-        if record.name == "homeassistant.helpers.frame"
-        and "fronius_modbus" in record.getMessage()
-    ]
-    assert not reports, reports
+    REPORTS.check("during this test")
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call() -> Generator[None, object, object]:
+    """Fail a test that stopped the deprecation check hearing reports.
+
+    Checked right after the test body, while its fixtures still hold:
+    caplog puts the levels back at its own teardown.
+    """
+    result = yield
+    assert_listening()
+    return result

@@ -8,13 +8,16 @@ The "minimum" job is the other end: it pins the old plugin release that ships
 exactly the Home Assistant version hacs.json declares, so an API that does
 not exist yet on that release is caught before a user meets it.
 
-Only files in the repository are read - no PyPI access, so this stays a fast
-unit test rather than a network-dependent one.
+Only files in the repository and the installed Home Assistant are read - no
+PyPI access, so this stays a fast unit test rather than a network-dependent
+one.
 """
 
 import json
 from pathlib import Path
 import re
+import subprocess
+import sys
 import tomllib
 
 REPO = Path(__file__).resolve().parents[1]
@@ -88,6 +91,32 @@ def test_both_test_jobs_run_the_modbus_libraries_core_pins():
     assert "core_modbus_pins.py --check" in steps
     assert '"$PYTHON" .github/scripts/core_modbus_pins.py --check' in gate
     assert '"$MIN_HA_PYTHON" .github/scripts/core_modbus_pins.py --check' in gate
+
+
+# As the Next Home Assistant workflow runs it where no test plugin is out
+# yet: Home Assistant alone, before core's Modbus libraries are installed.
+PINS_WITHOUT_PYMODBUS = """
+import runpy, sys
+
+sys.modules["pymodbus"] = None
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+
+def test_the_pins_are_read_before_core_modbus_can_import():
+    """The pins are what installs pymodbus, so reading them cannot need it."""
+    script = REPO / ".github" / "scripts" / "core_modbus_pins.py"
+    result = subprocess.run(
+        [sys.executable, "-c", PINS_WITHOUT_PYMODBUS, str(script)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "pymodbus==" in result.stdout, result.stdout
 
 
 def test_the_test_job_has_the_gitleaks_its_allowlist_tests_need():

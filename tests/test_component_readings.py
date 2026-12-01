@@ -27,6 +27,8 @@ from custom_components.fronius_modbus.froniuswebclient import (
 )
 from custom_components.fronius_modbus.web_control import WebData
 
+from .device_infos import device_info_field
+
 FIXTURE = json.loads(
     (pathlib.Path(__file__).parent / "fixtures" / "components_gen24.json").read_text(
         encoding="utf-8"
@@ -271,7 +273,10 @@ def test_the_battery_device_carries_its_firmware_and_hardware():
 
     info = entity_module.device_info(runtime, entry, "storage")
 
-    assert (info["sw_version"], info["hw_version"]) == ("3.26", "5.0")
+    assert (
+        device_info_field(info, "sw_version"),
+        device_info_field(info, "hw_version"),
+    ) == ("3.26", "5.0")
 
 
 def test_a_failed_readable_read_leaves_the_readings_unread():

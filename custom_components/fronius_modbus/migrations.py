@@ -33,7 +33,7 @@ from .const import (
 from .const import web_api_disabled as entry_values_web_api_disabled
 from .component_readings import ONCE_REPORTED_KEYS
 from .entities import expected_unique_ids
-from .entity import device_info, expected_device_identifiers
+from .entity import expected_device_identifiers, inverter_device_name
 from .token_store import async_forget_unused_tokens, async_get_token_store
 
 _LOGGER = logging.getLogger(__name__)
@@ -687,7 +687,7 @@ def _v019_string_device_name(
         return inverter.name_by_user
     if entry.runtime_data.device.identity is None:
         return None
-    return device_info(entry.runtime_data, entry, "inverter").get("name")
+    return inverter_device_name(entry.runtime_data)
 
 
 def _move_unique_id(

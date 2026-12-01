@@ -59,6 +59,12 @@ def _coordinator(runtime: FroniusRuntimeData, source: Source) -> _Coordinator | 
     return runtime.web if source == "web" else runtime.datamanager_web
 
 
+def inverter_device_name(runtime: FroniusRuntimeData) -> str:
+    """The name the inverter's device is registered under."""
+    identity = assume_present(runtime.device.identity)
+    return f"Fronius {identity.model}"
+
+
 def device_info(
     runtime: FroniusRuntimeData,
     entry: FroniusConfigEntry,
@@ -71,7 +77,7 @@ def device_info(
         identity = assume_present(runtime.device.identity)
         return DeviceInfo(
             identifiers={(DOMAIN, f"{key}_inverter")},
-            name=f"Fronius {identity.model}",
+            name=inverter_device_name(runtime),
             manufacturer=identity.manufacturer,
             model=identity.model,
             serial_number=identity.serial,

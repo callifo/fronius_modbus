@@ -18,6 +18,13 @@ addopts = "-m 'not e2e' -p no:respx"
 markers = [
   "e2e: full end-to-end test against a real Home Assistant setup (slow)",
 ]
+# A deprecation warning from this package fails the test that raised it; one
+# from another library does not, or the suite turns red over code it does not
+# own. Home Assistant's own reports are logged, not warned: tests/deprecations.py.
+filterwarnings = [
+  'error::DeprecationWarning:custom_components\.fronius_modbus',
+  'error::PendingDeprecationWarning:custom_components\.fronius_modbus',
+]
 # The other half of the duration budget in tests/durations.py: that one
 # measures a test AFTER it returns, which a deadlock never does. This one cuts
 # the run off. Far above the 30-second reporting budget on purpose - as a

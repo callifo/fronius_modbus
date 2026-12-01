@@ -10,18 +10,24 @@ minimum job ran modbus-connection 4.12 where Home Assistant 2026.9 pins 4.10.
 """
 
 import importlib.metadata
+import importlib.util
 import json
 import pathlib
 import sys
 
 from packaging.requirements import Requirement
 
-import homeassistant.components.modbus as core_modbus
+# Found, not imported: core's modbus imports pymodbus, and these pins are
+# what install it.
+CORE_MODBUS = "homeassistant.components.modbus"
 
 
 def pins() -> list[str]:
     """The requirements of core's modbus manifest, as it writes them."""
-    manifest = pathlib.Path(core_modbus.__file__).with_name("manifest.json")
+    spec = importlib.util.find_spec(CORE_MODBUS)
+    if spec is None or spec.origin is None:
+        raise SystemExit(f"{CORE_MODBUS} is not installed")
+    manifest = pathlib.Path(spec.origin).with_name("manifest.json")
     return json.loads(manifest.read_text(encoding="utf-8"))["requirements"]
 
 

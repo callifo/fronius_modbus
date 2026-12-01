@@ -46,6 +46,7 @@ from custom_components.fronius_modbus.web_control import WebData
 from homeassistant.exceptions import HomeAssistantError
 
 from .conftest import INVERTER_UNIT_ID, METER_UNIT_ID, NO_INVERTER_CAP_W
+from .device_infos import device_info_field
 from .ha_test_plugin import MockConfigEntry
 from .test_web_control import make_control
 
@@ -403,7 +404,7 @@ async def test_an_absent_first_meter_does_not_renumber_the_second(
 
     info = entity_module.device_info(runtime, entry, "meter", METER_UNIT_ID)
 
-    assert info["name"].endswith("Meter 2")
+    assert str(device_info_field(info, "name")).endswith("Meter 2")
 
 
 async def test_an_enum_value_outside_its_options_reads_unknown(runtime, entry):

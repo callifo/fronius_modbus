@@ -442,9 +442,12 @@ def test_the_suite_fails_on_reports_where_they_happen(
     ],
 )
 def test_a_report_after_the_last_test_keeps_a_more_telling_exit_status(
-    before: pytest.ExitCode, after: pytest.ExitCode
+    before: pytest.ExitCode,
+    after: pytest.ExitCode,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An interrupted or misused run keeps the exit status that says why."""
+    monkeypatch.setattr(conftest, "import_every_module", lambda: None)
     _a_report()
     session = SimpleNamespace(exitstatus=before)
     conftest.pytest_sessionfinish(session)  # type: ignore[arg-type]

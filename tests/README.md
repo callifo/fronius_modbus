@@ -20,7 +20,10 @@ validations are CI-only workflows and are not part of this script. So is
 Next Home Assistant (`.github/workflows/ha-next.yml`): weekly, by hand, and on
 a pull request that changes the check or what it installs, it runs the
 suite against the newest Home Assistant on PyPI, a beta included. Red there
-is an early warning about that release, not a failure of the branch. Anything
+is an early warning about that release, not a failure of the branch. Started
+by hand with `prove_red` ticked, it plants a deprecation report and must end
+red: the proof that it can fail at all. That holds only when the test plugin
+for that release is out; without it the tests do not run. Anything
 machine-local arrives through the environment:
 
 ```sh

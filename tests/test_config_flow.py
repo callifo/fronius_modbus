@@ -3,6 +3,7 @@
 import asyncio
 from ipaddress import ip_address
 import json
+import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -2182,6 +2183,40 @@ async def test_a_token_request_that_fails_shows_cannot_connect(
     )
 
     assert result["errors"] == {"base": "cannot_connect"}
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (FroniusWebUnreachable("ConnectTimeout"), "ConnectTimeout"),
+        (FroniusWebResponseError("HTTP 500 on /api/", 500), "HTTP 500"),
+        (KeyError(f"http://{HOST}/api/"), "KeyError"),
+    ],
+)
+async def test_a_token_request_that_fails_says_why_in_the_log(
+    hass, mock_modbus, monkeypatch, caplog, error, reason
+):
+    """The form says only "Failed to connect"; the log names the cause, not the host."""
+
+    def fail(host, user, password):
+        raise error
+
+    monkeypatch.setattr(config_flow, "mint_token", fail)
+    caplog.set_level(logging.DEBUG, logger="custom_components.fronius_modbus")
+    result = await _password_step(hass)
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"api_password": "secret"}
+    )
+
+    assert result["errors"] == {"base": "cannot_connect"}
+    ours = [
+        record.getMessage()
+        for record in caplog.records
+        if record.name.startswith("custom_components.fronius_modbus")
+    ]
+    assert any(reason in message for message in ours)
+    assert not any(HOST in message for message in ours)
 
 
 async def test_a_refused_password_asks_for_it_again(hass, mock_modbus, monkeypatch):

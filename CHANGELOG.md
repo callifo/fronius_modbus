@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The technician's login on a Datamanager now also reads the login challenge from the header Fronius' web interfaces use for it. A Datamanager that sends it only there refused the login with *Failed to connect* (issue 110).
+
 ## 1.5.0b1
 
 Released 2026-11-29. Older inverters with a Datamanager (SnapINverter, Symo Hybrid) are read with their smart meters, also several inverters on one Datamanager, and the technician role shows its export limit. None of this is confirmed on a device yet. A storage mode at 0 W stays after a restart while the inverter holds the same values.

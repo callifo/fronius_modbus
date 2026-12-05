@@ -5213,5 +5213,12 @@
     "old": "        return None if saved is None else RestoredExtraData(saved)\n",
     "new": "        return None\n",
     "tests": "stays_after_a_reload"
+  },
+  {
+    "label": "web client: a challenge in Fronius' own header is read",
+    "path": "custom_components/fronius_modbus/froniuswebclient.py",
+    "old": "    value = headers.get(\"X-WWW-Authenticate\") or headers.get(\"WWW-Authenticate\", \"\")\n",
+    "new": "    value = headers.get(\"WWW-Authenticate\", \"\")\n",
+    "tests": "the_right_password_leaves_a_token"
   }
 ]

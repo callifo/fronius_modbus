@@ -71,7 +71,7 @@ class StandardDigest(AuthBase):
         challenged = response.status_code == HTTPStatus.UNAUTHORIZED
         if not challenged or "Authorization" in request.headers:
             return response
-        challenge = _digest_challenge(response.headers.get("WWW-Authenticate", ""))
+        challenge = _digest_challenge(response.headers)
         if not _is_known(challenge):
             self.unknown_challenge = True
             return response

@@ -12,6 +12,9 @@ HOST = "192.0.2.10"
 REALM = "Webinterface area"
 PASSWORD = "secret"
 CHALLENGE = 'Digest realm="Webinterface area", nonce="{nonce}", qop="auth"'
+# Fronius' web interfaces may send the challenge in a header of their own, so
+# that a browser shows no login box of its own; the dump does not say which.
+CHALLENGE_HEADERS = ("WWW-Authenticate", "X-WWW-Authenticate")
 
 POWER_LIMITS = {
     "exportLimits": {
@@ -51,6 +54,7 @@ class FakeDatamanager:
 
     def __init__(self) -> None:
         self.challenge = CHALLENGE
+        self.challenge_header = CHALLENGE_HEADERS[0]
         self.password = PASSWORD
         self.body: Any = answer_body(copy.deepcopy(POWER_LIMITS))
         self.status = 200
@@ -113,13 +117,16 @@ class FakeDatamanager:
         response.status_code = 401
         response._content = b"<html>401</html>"
         if self.challenge:
-            response.headers["WWW-Authenticate"] = self.challenge.format(nonce=nonce)
+            response.headers[self.challenge_header] = self.challenge.format(nonce=nonce)
         return response
 
 
-def serve_datamanager(monkeypatch) -> FakeDatamanager:
+def serve_datamanager(
+    monkeypatch, challenge_header: str = CHALLENGE_HEADERS[0]
+) -> FakeDatamanager:
     """Answer every request of the test as this device."""
     fake = FakeDatamanager()
+    fake.challenge_header = challenge_header
 
     def _send(adapter, request, **options):
         return fake.send(adapter, request, **options)

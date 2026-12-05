@@ -24,7 +24,13 @@ from custom_components.fronius_modbus.token_store import async_get_token_store
 from homeassistant.data_entry_flow import FlowResultType
 
 from .conftest import INVERTER_UNIT_ID
-from .fake_datamanager import HOST, PASSWORD, minted, serve_datamanager
+from .fake_datamanager import (
+    CHALLENGE_HEADERS,
+    HOST,
+    PASSWORD,
+    minted,
+    serve_datamanager,
+)
 from .test_config_flow import answer_family
 from .test_several_inverters import add_entry, choose, inverter
 
@@ -36,9 +42,9 @@ def _custom_integration(enable_custom_integrations):
     return enable_custom_integrations
 
 
-@pytest.fixture
-def device(hass, datamanager_modbus, monkeypatch):
-    """A Datamanager with its web interface, as far as a flow asks it."""
+@pytest.fixture(params=CHALLENGE_HEADERS)
+def device(hass, datamanager_modbus, monkeypatch, request):
+    """A Datamanager with its web interface, with its challenge in either header."""
     answer_family(monkeypatch, DeviceFamily.DATAMANAGER)
     monkeypatch.setattr(datamanager, "read_inverter_units", lambda host: (1,))
 
@@ -46,7 +52,7 @@ def device(hass, datamanager_modbus, monkeypatch):
         return True
 
     monkeypatch.setattr(fronius_modbus, "async_setup_entry", _skip_setup)
-    return serve_datamanager(monkeypatch)
+    return serve_datamanager(monkeypatch, request.param)
 
 
 class RoleFlow:

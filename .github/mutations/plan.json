@@ -5220,5 +5220,26 @@
     "old": "    value = headers.get(\"X-WWW-Authenticate\") or headers.get(\"WWW-Authenticate\", \"\")\n",
     "new": "    value = headers.get(\"WWW-Authenticate\", \"\")\n",
     "tests": "the_right_password_leaves_a_token"
+  },
+  {
+    "label": "flow: a refused Datamanager login logs its status",
+    "path": "custom_components/fronius_modbus/flow_settings.py",
+    "old": "        _LOGGER.debug(\"The Datamanager's service login failed: %s\", err)\n",
+    "new": "",
+    "tests": "says_why_in_the_log"
+  },
+  {
+    "label": "flow: an unanswered Datamanager login logs it",
+    "path": "custom_components/fronius_modbus/flow_settings.py",
+    "old": "        _LOGGER.debug(\"The Datamanager's service login got no answer: %s\", err)\n",
+    "new": "",
+    "tests": "says_why_in_the_log"
+  },
+  {
+    "label": "flow: an unexpected Datamanager login error logs its kind",
+    "path": "custom_components/fronius_modbus/flow_settings.py",
+    "old": "        _LOGGER.debug(\"The Datamanager's service login failed: %s\", type(err).__name__)\n",
+    "new": "",
+    "tests": "says_why_in_the_log"
   }
 ]

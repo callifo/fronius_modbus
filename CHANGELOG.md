@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- When the technician's login on a Datamanager fails with *Failed to connect*, the debug log now says why.
+
 ### Fixed
 - The technician's login on a Datamanager now also reads the login challenge from the header Fronius' web interfaces use for it. A Datamanager that sends it only there refused the login with *Failed to connect* (issue 110).
 

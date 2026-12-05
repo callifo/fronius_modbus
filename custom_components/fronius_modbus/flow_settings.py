@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from http import HTTPStatus
+import logging
 from typing import Any
 
 from homeassistant import config_entries
@@ -43,7 +44,9 @@ from .flow_state import (
     _DatamanagerPageMissing,
 )
 from .host_sharing import is_datamanager_host, would_own_site
-from .web_errors import FroniusWebResponseError
+from .web_errors import FroniusWebResponseError, FroniusWebUnreachable
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _default_payload() -> dict[str, Any]:
@@ -182,8 +185,14 @@ async def async_datamanager_login(
         # Its firmware may have no such page; the password can be right.
         if err.status_code == HTTPStatus.NOT_FOUND:
             raise _DatamanagerPageMissing from err
+        _LOGGER.debug("The Datamanager's service login failed: %s", err)
+        raise _CannotConnect from err
+    except FroniusWebUnreachable as err:
+        _LOGGER.debug("The Datamanager's service login got no answer: %s", err)
         raise _CannotConnect from err
     except Exception as err:
+        # Only its kind: the text of an unexpected error may name the address.
+        _LOGGER.debug("The Datamanager's service login failed: %s", type(err).__name__)
         raise _CannotConnect from err
 
 

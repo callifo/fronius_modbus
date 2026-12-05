@@ -1,5 +1,6 @@
 """The technician role on a Datamanager, through the four flows that ask for a role."""
 
+import logging
 from typing import Any
 
 from modbus_connection import GatewayTargetError
@@ -19,12 +20,21 @@ from custom_components.fronius_modbus.datamanager import (
     DeviceFamily,
     async_on_datamanager,
 )
-from custom_components.fronius_modbus.datamanager_client import EXPORT_LIMIT_PATH
+from custom_components.fronius_modbus.datamanager_client import (
+    EXPORT_LIMIT_PATH,
+    DatamanagerClient,
+)
 from custom_components.fronius_modbus.token_store import async_get_token_store
 from homeassistant.data_entry_flow import FlowResultType
 
 from .conftest import INVERTER_UNIT_ID
-from .fake_datamanager import HOST, PASSWORD, minted, serve_datamanager
+from .fake_datamanager import (
+    CHALLENGE_HEADERS,
+    HOST,
+    PASSWORD,
+    minted,
+    serve_datamanager,
+)
 from .test_config_flow import answer_family
 from .test_several_inverters import add_entry, choose, inverter
 
@@ -36,9 +46,9 @@ def _custom_integration(enable_custom_integrations):
     return enable_custom_integrations
 
 
-@pytest.fixture
-def device(hass, datamanager_modbus, monkeypatch):
-    """A Datamanager with its web interface, as far as a flow asks it."""
+@pytest.fixture(params=CHALLENGE_HEADERS)
+def device(hass, datamanager_modbus, monkeypatch, request):
+    """A Datamanager with its web interface, with its challenge in either header."""
     answer_family(monkeypatch, DeviceFamily.DATAMANAGER)
     monkeypatch.setattr(datamanager, "read_inverter_units", lambda host: (1,))
 
@@ -46,7 +56,7 @@ def device(hass, datamanager_modbus, monkeypatch):
         return True
 
     monkeypatch.setattr(fronius_modbus, "async_setup_entry", _skip_setup)
-    return serve_datamanager(monkeypatch)
+    return serve_datamanager(monkeypatch, request.param)
 
 
 class RoleFlow:
@@ -180,6 +190,51 @@ async def test_a_datamanager_without_the_export_limit_page_says_so(hass, device,
     result = await flow.enter(form, PASSWORD)
 
     assert result["errors"] == {"base": "datamanager_page_missing"}
+
+
+def _device_off(adapter, request, **options):
+    raise requests.ConnectTimeout(f"timed out on {request.url}")
+
+
+def _answering_garbage(device, monkeypatch):
+    def _broken(self):
+        raise KeyError(f"nonce of {HOST}")
+
+    monkeypatch.setattr(DatamanagerClient, "login", _broken)
+
+
+@pytest.mark.parametrize(
+    ("break_it", "reason"),
+    [
+        (lambda device, monkeypatch: setattr(device, "status", 500), "HTTP 500"),
+        (
+            lambda device, monkeypatch: monkeypatch.setattr(
+                requests.adapters.HTTPAdapter, "send", _device_off
+            ),
+            "ConnectTimeout",
+        ),
+        (_answering_garbage, "KeyError"),
+    ],
+)
+async def test_a_login_that_cannot_connect_says_why_in_the_log(
+    hass, device, monkeypatch, caplog, break_it, reason
+):
+    """The form says only "Failed to connect"; an empty log left a reporter stuck."""
+    break_it(device, monkeypatch)
+    caplog.set_level(logging.DEBUG, logger="custom_components.fronius_modbus")
+    flow = RoleFlow(hass, "user")
+    form = await flow.submit("technician")
+
+    result = await flow.enter(form, PASSWORD)
+
+    assert result["errors"] == {"base": "cannot_connect"}
+    ours = "\n".join(
+        record.getMessage()
+        for record in caplog.records
+        if record.name.startswith("custom_components.fronius_modbus")
+    )
+    assert reason in ours
+    assert HOST not in ours
 
 
 async def store_a_login_where_the_page_is_missing(hass, device) -> None:

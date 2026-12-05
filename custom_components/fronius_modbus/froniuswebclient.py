@@ -7,6 +7,7 @@ import math
 import os
 import re
 import socket
+from collections.abc import Mapping
 from http import HTTPStatus
 from typing import Any
 from urllib.parse import urlparse
@@ -104,7 +105,9 @@ def _base_url(host_or_url: str) -> str:
     return f"http://{host_or_url}".rstrip("/")
 
 
-def _digest_challenge(value: str) -> dict[str, str]:
+def _digest_challenge(headers: Mapping[str, str]) -> dict[str, str]:
+    # Fronius sends it in its own header, so that a browser shows no login box.
+    value = headers.get("X-WWW-Authenticate") or headers.get("WWW-Authenticate", "")
     if not value:
         return {}
     return parse_dict_header(re.sub(r"^Digest\s+", "", value, flags=re.IGNORECASE))
@@ -413,10 +416,7 @@ class XHeaderDigestAuth(AuthBase):
         if not self.password and self.token is None:
             return response
 
-        challenge = _digest_challenge(
-            response.headers.get("X-WWW-Authenticate")
-            or response.headers.get("www-authenticate", "")
-        )
+        challenge = _digest_challenge(response.headers)
         # A key without a value parses to None: unusable like a missing one.
         if not all(challenge.get(key) for key in ("realm", "nonce", "qop")):
             return response

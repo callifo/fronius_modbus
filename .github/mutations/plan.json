@@ -5213,5 +5213,47 @@
     "old": "        return None if saved is None else RestoredExtraData(saved)\n",
     "new": "        return None\n",
     "tests": "stays_after_a_reload"
+  },
+  {
+    "label": "web client: a challenge in Fronius' own header is read",
+    "path": "custom_components/fronius_modbus/froniuswebclient.py",
+    "old": "    value = headers.get(\"X-WWW-Authenticate\") or headers.get(\"WWW-Authenticate\", \"\")\n",
+    "new": "    value = headers.get(\"WWW-Authenticate\", \"\")\n",
+    "tests": "the_right_password_leaves_a_token"
+  },
+  {
+    "label": "flow: a refused Datamanager login logs its status",
+    "path": "custom_components/fronius_modbus/flow_settings.py",
+    "old": "        _LOGGER.debug(\"The Datamanager's service login failed: %s\", err)\n",
+    "new": "",
+    "tests": "says_why_in_the_log"
+  },
+  {
+    "label": "flow: an unexpected Datamanager login error logs its kind",
+    "path": "custom_components/fronius_modbus/flow_settings.py",
+    "old": "        _LOGGER.debug(\"The Datamanager's service login failed: %s\", login_failure(err))\n",
+    "new": "",
+    "tests": "says_why_in_the_log"
+  },
+  {
+    "label": "flow: a failed login names only the kind of an unexpected error",
+    "path": "custom_components/fronius_modbus/flow_settings.py",
+    "old": "    return type(err).__name__\n",
+    "new": "    return str(err)\n",
+    "tests": "fails_says_why_in_the_log"
+  },
+  {
+    "label": "flow: a failed login names a web error by its text",
+    "path": "custom_components/fronius_modbus/flow_settings.py",
+    "old": "    if isinstance(err, (FroniusWebResponseError, FroniusWebUnreachable)):\n        return str(err)\n",
+    "new": "",
+    "tests": "says_why_in_the_log"
+  },
+  {
+    "label": "flow: a token request that cannot connect logs why",
+    "path": "custom_components/fronius_modbus/config_flow.py",
+    "old": "            _LOGGER.debug(\"The login failed: %s\", login_failure(err))\n",
+    "new": "",
+    "tests": "fails_says_why_in_the_log"
   }
 ]

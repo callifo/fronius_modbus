@@ -62,6 +62,7 @@ from .flow_settings import (
     _should_apply_modbus_config,
     async_check_role,
     async_datamanager_login,
+    login_failure,
     defaults_after,
     device_answer,
     entry_defaults,
@@ -152,6 +153,7 @@ async def _async_mint_token(
                 mint_token, host, username, password
             )
         except Exception as err:
+            _LOGGER.debug("The login failed: %s", login_failure(err))
             raise _CannotConnect from err
 
     if not token:

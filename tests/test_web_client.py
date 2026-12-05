@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 import requests
+from requests.structures import CaseInsensitiveDict
 
 from custom_components.fronius_modbus import froniuswebclient
 from custom_components.fronius_modbus.const import ModbusRestriction
@@ -133,16 +134,18 @@ def client(inverter) -> FroniusWebClient:
 # -- digest authentication ---------------------------------------------------------
 
 
-def test_the_digest_challenge_is_parsed_without_its_scheme_prefix():
-    challenge = froniuswebclient._digest_challenge(
-        'Digest realm="r", nonce="n", qop="auth"'
-    )
+@pytest.mark.parametrize("header", ["WWW-Authenticate", "X-WWW-Authenticate"])
+def test_the_digest_challenge_is_parsed_without_its_scheme_prefix(header):
+    headers = CaseInsensitiveDict({header: 'Digest realm="r", nonce="n", qop="auth"'})
+
+    challenge = froniuswebclient._digest_challenge(headers)
 
     assert challenge == {"realm": "r", "nonce": "n", "qop": "auth"}
 
 
-def test_an_empty_challenge_header_parses_to_nothing():
-    assert froniuswebclient._digest_challenge("") == {}
+@pytest.mark.parametrize("headers", [{}, {"WWW-Authenticate": ""}])
+def test_an_empty_challenge_header_parses_to_nothing(headers):
+    assert froniuswebclient._digest_challenge(CaseInsensitiveDict(headers)) == {}
 
 
 def test_a_protected_request_is_retried_once_with_a_digest_header(client, inverter):

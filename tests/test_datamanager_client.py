@@ -24,6 +24,7 @@ from custom_components.fronius_modbus.web_errors import (
 
 from .fake_datamanager import (
     CHALLENGE,
+    CHALLENGE_HEADERS,
     HOST,
     PASSWORD,
     POWER_LIMITS,
@@ -36,9 +37,10 @@ from .fake_datamanager import (
 )
 
 
-@pytest.fixture
-def device(monkeypatch) -> FakeDatamanager:
-    return serve_datamanager(monkeypatch)
+@pytest.fixture(params=CHALLENGE_HEADERS)
+def device(monkeypatch, request) -> FakeDatamanager:
+    """The device, with its challenge in either header."""
+    return serve_datamanager(monkeypatch, request.param)
 
 
 # -- the login ------------------------------------------------------------------------

@@ -5229,17 +5229,31 @@
     "tests": "says_why_in_the_log"
   },
   {
-    "label": "flow: an unanswered Datamanager login logs it",
+    "label": "flow: an unexpected Datamanager login error logs its kind",
     "path": "custom_components/fronius_modbus/flow_settings.py",
-    "old": "        _LOGGER.debug(\"The Datamanager's service login got no answer: %s\", err)\n",
+    "old": "        _LOGGER.debug(\"The Datamanager's service login failed: %s\", login_failure(err))\n",
     "new": "",
     "tests": "says_why_in_the_log"
   },
   {
-    "label": "flow: an unexpected Datamanager login error logs its kind",
+    "label": "flow: a failed login names only the kind of an unexpected error",
     "path": "custom_components/fronius_modbus/flow_settings.py",
-    "old": "        _LOGGER.debug(\"The Datamanager's service login failed: %s\", type(err).__name__)\n",
+    "old": "    return type(err).__name__\n",
+    "new": "    return str(err)\n",
+    "tests": "fails_says_why_in_the_log"
+  },
+  {
+    "label": "flow: a failed login names a web error by its text",
+    "path": "custom_components/fronius_modbus/flow_settings.py",
+    "old": "    if isinstance(err, (FroniusWebResponseError, FroniusWebUnreachable)):\n        return str(err)\n",
     "new": "",
     "tests": "says_why_in_the_log"
+  },
+  {
+    "label": "flow: a token request that cannot connect logs why",
+    "path": "custom_components/fronius_modbus/config_flow.py",
+    "old": "            _LOGGER.debug(\"The login failed: %s\", login_failure(err))\n",
+    "new": "",
+    "tests": "fails_says_why_in_the_log"
   }
 ]

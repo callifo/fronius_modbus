@@ -187,13 +187,20 @@ async def async_datamanager_login(
             raise _DatamanagerPageMissing from err
         _LOGGER.debug("The Datamanager's service login failed: %s", err)
         raise _CannotConnect from err
-    except FroniusWebUnreachable as err:
-        _LOGGER.debug("The Datamanager's service login got no answer: %s", err)
-        raise _CannotConnect from err
     except Exception as err:
-        # Only its kind: the text of an unexpected error may name the address.
-        _LOGGER.debug("The Datamanager's service login failed: %s", type(err).__name__)
+        _LOGGER.debug("The Datamanager's service login failed: %s", login_failure(err))
         raise _CannotConnect from err
+
+
+def login_failure(err: BaseException) -> str:
+    """Why a login failed to connect, as a log may show it.
+
+    The web errors carry no address; another error's text may name it, so only
+    its kind is given.
+    """
+    if isinstance(err, (FroniusWebResponseError, FroniusWebUnreachable)):
+        return str(err)
+    return type(err).__name__
 
 
 def check_login_on_owner(

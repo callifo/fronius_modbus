@@ -86,7 +86,8 @@ LINE_BUDGETS = {
     # 1064 - the claim of a new entry, now inverter_choice.py; - the form errors.
     # 1083 + the login of a Datamanager, - the token and address helpers.
     # 1098 + the password step of a Datamanager's own login.
-    "config_flow.py": 1098,
+    # 1100 + a token request that cannot connect logs why.
+    "config_flow.py": 1100,
 }
 
 # SonarSource's own default. Above it, a function is one somebody has to

@@ -7,6 +7,7 @@ import copy
 from dataclasses import dataclass
 import hashlib
 from http import HTTPStatus
+import logging
 import math
 import os
 import threading
@@ -25,6 +26,8 @@ from .web_errors import (
     FroniusWebUnreachable,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
 # The one login that opens the export limit (Fronius' manual 42,0426,0191).
 SERVICE_USER = "service"
 EXPORT_LIMIT_PATH = "/config/exportlimit/"
@@ -32,6 +35,8 @@ SAVE_QUERY = "?method=save"
 MODE_ENTIRE_SYSTEM = "entireSystem"
 # Seconds to connect and to answer; its Solar API was logged with 3.2 s.
 TIMEOUT = (4.0, 10.0)
+# Enough for the status block with a sentence in its text fields.
+LOGGED_STATUS_LENGTH = 200
 QOP = "auth"
 # Assumed without a name in the challenge (RFC 7616); seen without one.
 ALGORITHM = "md5"
@@ -227,6 +232,18 @@ def export_limits(power_limits: dict[str, Any] | None) -> ExportLimits:
     )
 
 
+def _status_text(payload: Any) -> str:
+    """The status block for the log, as the device sent it.
+
+    Nobody knows what it answers when it fails, so an unexpected value stays
+    readable; only its length is bounded. The rest of the answer stays out.
+    """
+    if payload is None:
+        return "nothing readable"
+    status = _part(payload, "Head").get("Status")
+    return repr(status)[:LOGGED_STATUS_LENGTH]
+
+
 def _reports_success(payload: Any) -> bool:
     status = _part(_part(payload, "Head"), "Status").get("Code")
     return not isinstance(status, bool) and status == 0
@@ -258,7 +275,9 @@ def _require_writable(limits: ExportLimits, watts: int) -> None:
         )
 
 
-def _unconfirmed() -> ControlUnavailable:
+def _unconfirmed(watts: int, seen: str) -> ControlUnavailable:
+    """The one error for every cause; the log tells them apart."""
+    _LOGGER.debug("Export limit of %s W not confirmed: %s", watts, seen)
     return ControlUnavailable(
         "export_limit_unconfirmed",
         "The new export limit was not confirmed; the device may hold another value",
@@ -327,8 +346,8 @@ class DatamanagerClient:
         """Set the soft limit and switch it on; what the device shows after it.
 
         Refused before anything is sent unless the page has the form the write
-        is known for. Nobody has seen it on a device: the page is written back
-        as a whole, and read again before it counts as written.
+        is known for. The page is written back as a whole. A device did not
+        always take it, so it is read again before it counts as written.
         """
         with self._one_at_a_time:
             power_limits = self._read()
@@ -348,16 +367,27 @@ class DatamanagerClient:
                     error="the Datamanager refused the write",
                 ) from err
             except (FroniusWebUnreachable, FroniusWebResponseError) as err:
-                raise _unconfirmed() from err
+                raise _unconfirmed(
+                    watts, f"no usable answer to the write: {err}"
+                ) from err
+            written = _json(answer)
+            seen = f"the write answered {_status_text(written)}"
             try:
-                shown = self.read_export_limits()
+                page = _json(self._request("get"))
             except (
                 FroniusWebAuthError,
                 FroniusWebUnreachable,
                 FroniusWebResponseError,
             ) as err:
-                raise _unconfirmed() from err
+                raise _unconfirmed(
+                    watts, f"{seen}; reading it back failed: {err}"
+                ) from err
+            shown = export_limits(_power_limits(page))
             taken = shown.soft_enabled is True and shown.soft_w == watts
-            if not (_reports_success(_json(answer)) and taken):
-                raise _unconfirmed()
+            if not (_reports_success(written) and taken):
+                raise _unconfirmed(
+                    watts,
+                    f"{seen}; read back {_status_text(page)}, "
+                    f"{shown.soft_w} W, switched on: {shown.soft_enabled}",
+                )
             return shown

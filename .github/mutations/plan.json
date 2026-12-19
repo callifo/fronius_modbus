@@ -4734,15 +4734,15 @@
   {
     "label": "soft limit: the answer has to report success",
     "path": "custom_components/fronius_modbus/datamanager_client.py",
-    "old": "            if not (_reports_success(_json(answer)) and taken):\n",
+    "old": "            if not (_reports_success(written) and taken):\n",
     "new": "            if not taken:\n",
     "tests": "nobody_confirmed"
   },
   {
     "label": "soft limit: the value has to be shown again",
     "path": "custom_components/fronius_modbus/datamanager_client.py",
-    "old": "            if not (_reports_success(_json(answer)) and taken):\n",
-    "new": "            if not _reports_success(_json(answer)):\n",
+    "old": "            if not (_reports_success(written) and taken):\n",
+    "new": "            if not _reports_success(written):\n",
     "tests": "not_shown_again"
   },
   {
@@ -4753,17 +4753,73 @@
     "tests": "not_shown_again"
   },
   {
+    "label": "soft limit: an unconfirmed write says why in the log",
+    "path": "custom_components/fronius_modbus/datamanager_client.py",
+    "old": "    _LOGGER.debug(\"Export limit of %s W not confirmed: %s\", watts, seen)\n",
+    "new": "",
+    "tests": "unconfirmed_write_logs_its_reason"
+  },
+  {
+    "label": "soft limit: the log names the error of a lost write",
+    "path": "custom_components/fronius_modbus/datamanager_client.py",
+    "old": "f\"no usable answer to the write: {err}\"",
+    "new": "\"no usable answer to the write\"",
+    "tests": "unconfirmed_write_logs_its_reason"
+  },
+  {
+    "label": "soft limit: the log names the error of a failed read",
+    "path": "custom_components/fronius_modbus/datamanager_client.py",
+    "old": "f\"{seen}; reading it back failed: {err}\"",
+    "new": "f\"{seen}; reading it back failed\"",
+    "tests": "failed_read_after_the_write_logs"
+  },
+  {
+    "label": "soft limit: the log names the status the device answered",
+    "path": "custom_components/fronius_modbus/datamanager_client.py",
+    "old": "    return repr(status)[:LOGGED_STATUS_LENGTH]\n",
+    "new": "    return type(status).__name__\n",
+    "tests": "unexpected_status_as_it_came"
+  },
+  {
+    "label": "soft limit: the log is for debugging only",
+    "path": "custom_components/fronius_modbus/datamanager_client.py",
+    "old": "    _LOGGER.debug(\"Export limit of %s W",
+    "new": "    _LOGGER.warning(\"Export limit of %s W",
+    "tests": "unconfirmed_write_logs_its_reason"
+  },
+  {
+    "label": "soft limit: a long status is cut in the log",
+    "path": "custom_components/fronius_modbus/datamanager_client.py",
+    "old": "repr(status)[:LOGGED_STATUS_LENGTH]",
+    "new": "repr(status)",
+    "tests": "long_status_is_cut"
+  },
+  {
+    "label": "soft limit: the log keeps the write's answer when the read fails",
+    "path": "custom_components/fronius_modbus/datamanager_client.py",
+    "old": "f\"{seen}; reading it back failed: {err}\"",
+    "new": "f\"reading it back failed: {err}\"",
+    "tests": "failed_read_after_the_write_logs"
+  },
+  {
+    "label": "soft limit: the log names what the page answered",
+    "path": "custom_components/fronius_modbus/datamanager_client.py",
+    "old": "f\"{seen}; read back {_status_text(page)}, \"",
+    "new": "f\"{seen}; read back \"",
+    "tests": "without_limits_after_the_write_logs"
+  },
+  {
     "label": "soft limit: a failed read after the write is unconfirmed",
     "path": "custom_components/fronius_modbus/datamanager_client.py",
-    "old": "                shown = self.read_export_limits()\n            except (\n                FroniusWebAuthError,\n",
-    "new": "                shown = self.read_export_limits()\n            except (\n                KeyError,\n",
+    "old": "                page = _json(self._request(\"get\"))\n            except (\n                FroniusWebAuthError,\n",
+    "new": "                page = _json(self._request(\"get\"))\n            except (\n                KeyError,\n",
     "tests": "read_that_fails_after_the_write"
   },
   {
     "label": "soft limit: a lost write is unconfirmed",
     "path": "custom_components/fronius_modbus/datamanager_client.py",
-    "old": "            except (FroniusWebUnreachable, FroniusWebResponseError) as err:\n                raise _unconfirmed() from err\n            try:\n",
-    "new": "            except KeyError as err:\n                raise _unconfirmed() from err\n            try:\n",
+    "old": "            except (FroniusWebUnreachable, FroniusWebResponseError) as err:\n                raise _unconfirmed(\n",
+    "new": "            except KeyError as err:\n                raise _unconfirmed(\n",
     "tests": "nobody_confirmed"
   },
   {

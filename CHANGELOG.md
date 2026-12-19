@@ -4,6 +4,7 @@
 
 ### Changed
 - When a login fails with *Failed to connect*, the debug log now says why.
+- When a Datamanager does not confirm a new export limit, the debug log now shows what it answered (issue 110).
 
 ### Fixed
 - The technician's login on a Datamanager now also reads the login challenge from the header Fronius' web interfaces use for it. A Datamanager that sends it only there refused the login with *Failed to connect* (issue 110).

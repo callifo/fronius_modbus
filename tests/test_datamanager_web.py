@@ -338,7 +338,7 @@ async def set_number(hass, entry, value: float) -> None:
 
 
 async def test_the_soft_limit_number_is_off_until_it_is_switched_on(hass, device):
-    """Nobody has seen this write on a device yet."""
+    """On the one device it was tried on, some writes stay unconfirmed."""
     await log_in(hass)
     entry = technician_entry(hass)
 

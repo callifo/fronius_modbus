@@ -1,6 +1,7 @@
 """The service login of a Datamanager and what its export limit page answers."""
 
 import copy
+import logging
 import threading
 
 import pytest
@@ -498,6 +499,150 @@ def test_a_read_that_fails_after_the_write_is_an_error(device, name, value):
 
     with pytest.raises(ControlUnavailable):
         client.set_soft_limit(9000)
+
+
+OK_STATUS = "{'Code': 0, 'ErrorDetail': {'Nodes': []}}"
+
+
+def debug_log(caplog) -> list[tuple[str, str]]:
+    """Level and text of what the client logged."""
+    return [
+        (record.levelname, record.getMessage())
+        for record in caplog.records
+        if record.name == "custom_components.fronius_modbus.datamanager_client"
+    ]
+
+
+def not_confirmed(seen: str) -> list[tuple[str, str]]:
+    return [("DEBUG", f"Export limit of 9000 W not confirmed: {seen}")]
+
+
+def write_unconfirmed(caplog) -> list[tuple[str, str]]:
+    caplog.set_level(logging.DEBUG, logger="custom_components.fronius_modbus")
+    with pytest.raises(ControlUnavailable):
+        DatamanagerClient(HOST, token=minted()).set_soft_limit(9000)
+    return debug_log(caplog)
+
+
+def after_the_write(device, change) -> None:
+    """Let ``change`` happen between the write and the read that checks it."""
+    taken = device._write
+
+    def take_and_change(request):
+        answer = taken(request)
+        change()
+        return answer
+
+    device._write = take_and_change
+
+
+@pytest.mark.parametrize(
+    ("wrong", "seen"),
+    [
+        ({"lost_after_write": True}, "no usable answer to the write: ConnectionError"),
+        (
+            {"write_status": 500},
+            "no usable answer to the write: HTTP 500 on /config/exportlimit/",
+        ),
+        (
+            {"write_answer": "<html></html>"},
+            (
+                f"the write answered nothing readable; read back {OK_STATUS}, "
+                "9000.0 W, switched on: True"
+            ),
+        ),
+        (
+            {"takes_writes": False},
+            (
+                f"the write answered {{'Code': 0}}; read back {OK_STATUS}, "
+                "14500.0 W, switched on: True"
+            ),
+        ),
+    ],
+)
+def test_an_unconfirmed_write_logs_its_reason(device, caplog, wrong, seen):
+    """One message stands for every cause; the log has to tell them apart."""
+    for name, value in wrong.items():
+        setattr(device, name, value)
+
+    assert write_unconfirmed(caplog) == not_confirmed(seen)
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        {"Code": 255, "Reason": "busy", "UserMessage": "Try again later"},
+        {"Code": "0"},
+        {"Code": 12, "Reason": "first line\nsecond line"},
+        {"Code": {"nested": [1]}},
+        [],
+        None,
+    ],
+)
+def test_the_log_keeps_an_unexpected_status_as_it_came(device, caplog, status):
+    """Nobody knows what the device answers when it fails: hidden, it stays unknown."""
+    device.write_answer = {"Body": {"Data": "left out"}, "Head": {"Status": status}}
+
+    logged = write_unconfirmed(caplog)
+
+    assert logged == not_confirmed(
+        f"the write answered {status!r}; read back {OK_STATUS}, "
+        "9000.0 W, switched on: True"
+    )
+    assert "\n" not in logged[0][1]
+
+
+def test_a_long_status_is_cut_in_the_log(device, caplog):
+    device.write_answer = {"Head": {"Status": {"Reason": "#" * 5000}}}
+
+    (_level, text), *_ = write_unconfirmed(caplog)
+
+    assert 100 < text.count("#") < 200
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "error"),
+    [
+        ("status", 500, "HTTP 500 on /config/exportlimit/"),
+        ("password", "new", "the service login was refused"),
+    ],
+)
+def test_a_failed_read_after_the_write_logs_its_reason(
+    device, caplog, name, value, error
+):
+    """What the write itself answered stays in the log."""
+    device.write_answer = {"Head": {"Status": {"Code": 255}}}
+    after_the_write(device, lambda: setattr(device, name, value))
+
+    assert write_unconfirmed(caplog) == not_confirmed(
+        f"the write answered {{'Code': 255}}; reading it back failed: {error}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("page", "seen"),
+    [
+        ("<html></html>", "nothing readable"),
+        ({"Head": {"Status": {"Code": 12}}}, "{'Code': 12}"),
+    ],
+)
+def test_a_page_without_limits_after_the_write_logs_what_it_answered(
+    device, caplog, page, seen
+):
+    after_the_write(device, lambda: setattr(device, "body", page))
+
+    assert write_unconfirmed(caplog) == not_confirmed(
+        f"the write answered {{'Code': 0}}; read back {seen}, None W, switched on: None"
+    )
+
+
+@pytest.mark.parametrize("watts", [9000, 14500])
+def test_a_confirmed_write_logs_nothing(device, caplog, watts):
+    caplog.set_level(logging.DEBUG, logger="custom_components.fronius_modbus")
+
+    DatamanagerClient(HOST, token=minted()).set_soft_limit(watts)
+
+    assert debug_log(caplog) == []
 
 
 def test_a_device_off_before_the_write_is_unreachable(monkeypatch):

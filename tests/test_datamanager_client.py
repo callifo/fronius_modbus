@@ -329,13 +329,31 @@ def test_a_new_soft_limit_is_the_only_change(device):
 
 
 def test_the_new_value_is_never_sent_without_a_login(device):
-    """A Datamanager dropped the connection after a value sent without one (issue 110)."""
+    """Sent without one first, a write failed now and then on a Datamanager (issue 110).
+
+    The fake drops the connection after such a value: what the device does is
+    not measured.
+    """
     device.drops_unsigned_bodies = True
     client = DatamanagerClient(HOST, token=minted())
 
     assert client.set_soft_limit(9000).soft_w == 9000.0
     assert device.unsigned_bodies == 0
     assert len(device.written) == 1
+
+
+def test_a_page_read_without_a_login_leaves_the_write_to_its_challenge(device):
+    """No challenge to sign with: the write goes as before, asked for its login.
+
+    No Datamanager seen shows this page without the login; one that did would
+    behave as before this change.
+    """
+    device.open_reads = True
+    client = DatamanagerClient(HOST, token=minted())
+
+    assert client.set_soft_limit(9000).soft_w == 9000.0
+    assert device.calls.count(SAVE) == 2
+    assert device.unsigned_bodies == 1
 
 
 def test_the_write_is_signed_with_the_login_of_the_read_before(device):

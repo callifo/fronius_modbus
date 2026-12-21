@@ -73,6 +73,8 @@ class FakeDatamanager:
         # connection when asked to, so the next request on it fails.
         self.unsigned_bodies = 0
         self.drops_unsigned_bodies = False
+        # A page that answers a read without asking for the login.
+        self.open_reads = False
         self._dropped = False
         self._asked = 0
 
@@ -115,6 +117,10 @@ class FakeDatamanager:
                 response.status_code, body = self._write(request)
             text = body if isinstance(body, str) else json.dumps(body)
             response._content = text.encode()
+            return response
+        if self.open_reads and request.method == "GET" and header is None:
+            response.status_code = self.status
+            response._content = json.dumps(self.body).encode()
             return response
         if request.body and header is None:
             self.unsigned_bodies += 1

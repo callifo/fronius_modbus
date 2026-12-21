@@ -106,7 +106,8 @@ class StandardDigest(AuthBase):
     def ahead(self, request: requests.PreparedRequest) -> requests.PreparedRequest:
         """Sign the request with the last challenge, before the device asks.
 
-        A value sent without a login, then again signed on the same connection,
+        Without one - a page read that asked for no login - the device is asked
+        as for any other request. A value sent without a login, then again signed on the same connection,
         failed now and then with a connection error and was not taken (issue
         110). Every other client seen signs its write before sending it.
         """
@@ -321,7 +322,8 @@ class DatamanagerClient:
     def _request(
         self, method: str, query: str = "", payload: Any = None
     ) -> requests.Response:
-        # A value goes out signed; sent without a login first, it was not always taken.
+        # A value goes out signed after a read that asked for the login; sent
+        # without it first, it was not always taken.
         auth = self._digest if payload is None else self._digest.ahead
         response = _http(
             method,

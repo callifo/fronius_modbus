@@ -94,7 +94,7 @@ jobs:
         run: |
           if [[ "$HARNESS" == true ]]; then
             # Named with its version: pip does not pick a beta by itself.
-            pip install "pytest-homeassistant==$HOMEASSISTANT" pytest-timeout -r requirements.txt
+            pip install "pytest-homeassistant[bluetooth]==$HOMEASSISTANT" pytest-timeout -r requirements.txt
           else
             mapfile -t requirements < <(jq -r '.requirements[]' custom_components/fronius_modbus/manifest.json)
             pip install "homeassistant==$HOMEASSISTANT" "${requirements[@]}"

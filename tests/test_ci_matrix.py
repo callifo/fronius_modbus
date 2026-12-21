@@ -176,7 +176,11 @@ def test_the_coverage_plugin_is_installed_by_name():
     assert "pytest-cov" in [line.strip() for line in requirements]
 
 
-CURRENT_PLUGIN = "pytest-homeassistant"
+# With its bluetooth extra: both plugins patch a habluetooth function at startup,
+# and only the extra pins that library. Left open, 10.0 dropped the function and
+# every test errored in setup. With a floor: without one pip settled on an
+# unrelated package of that name from 2020, and reported success.
+CURRENT_PLUGIN = "pytest-homeassistant[bluetooth]>=2026.11"
 LEGACY_PLUGIN = "pytest-homeassistant-custom-component"
 
 
@@ -214,6 +218,18 @@ def test_only_the_minimum_job_installs_the_old_plugin():
     assert re.fullmatch(
         rf'plugin: "{re.escape(LEGACY_PLUGIN)}==\d+\.\d+\.\d+"', uses[0]
     )
+
+
+def test_the_minimum_job_bounds_the_bluetooth_library_itself():
+    """The old plugin has no extra that pins it."""
+    installs = [
+        line
+        for line in _steps_of("pytest")
+        if 'pip install "${{ matrix.plugin }}"' in line
+    ]
+
+    assert installs
+    assert all('"habluetooth<10"' in line for line in installs)
 
 
 def test_the_local_test_requirements_name_the_new_plugin():

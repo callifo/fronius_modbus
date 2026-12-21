@@ -13,7 +13,9 @@
 #
 # The CI test job does NOT install this file: its minimum job needs the old
 # plugin, pinned to the minimum Home Assistant. See .github/workflows/test.yaml.
-pytest-homeassistant
+# The bluetooth extra pins the Bluetooth stack the plugin patches at startup.
+# The floor keeps pip from an unrelated package of that name from 2020.
+pytest-homeassistant[bluetooth]>=2026.11
 # Declared because nothing else brings it: the old test plugin did, the new
 # one does not, and the e2e tests rely on `pytest.mark.timeout`. Without it
 # that marker is registered by nothing and becomes a silent no-op.

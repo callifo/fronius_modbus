@@ -118,7 +118,7 @@ jobs:
       # install the same plugin. Mypy is pinned for the reason Ruff is.
       - name: Install dependencies
         run: |
-          pip install "pytest-homeassistant" -r requirements.txt
+          pip install "pytest-homeassistant[bluetooth]>=2026.11" -r requirements.txt
           pip install "mypy==2.4.1"
       - name: Type check
         run: mypy
@@ -154,7 +154,10 @@ jobs:
             plugin: "pytest-homeassistant-custom-component==0.13.363"
           - name: "current HA"
             python-version: "3.14"
-            plugin: "pytest-homeassistant"
+            # The extra pins the Bluetooth stack the plugin patches at startup.
+            # Without the floor pip settled on an unrelated package of that
+            # name from 2020, and reported success.
+            plugin: "pytest-homeassistant[bluetooth]>=2026.11"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -171,7 +174,10 @@ jobs:
           # bring them - and the timeout that stops a hung run is exactly what
           # must not depend on some other package still happening to pull it
           # in. The old test plugin brought pytest-cov, the new one does not.
-          pip install "${{ matrix.plugin }}" pytest-timeout pytest-cov -r requirements.txt
+          # habluetooth for the minimum job: the old plugin patches one of its
+          # functions at startup without pinning it, and 10.0 dropped that
+          # function.
+          pip install "${{ matrix.plugin }}" "habluetooth<10" pytest-timeout pytest-cov -r requirements.txt
           # The Modbus libraries core pins, not the newest: an installation
           # shares core's connection and runs these.
           pip install $(python .github/scripts/core_modbus_pins.py)

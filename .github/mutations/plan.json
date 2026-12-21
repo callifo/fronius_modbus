@@ -5311,5 +5311,26 @@
     "old": "            _LOGGER.debug(\"The login failed: %s\", login_failure(err))\n",
     "new": "",
     "tests": "fails_says_why_in_the_log"
+  },
+  {
+    "label": "soft limit: a value is sent signed",
+    "path": "custom_components/fronius_modbus/datamanager_client.py",
+    "old": "        auth = self._digest if payload is None else self._digest.ahead\n",
+    "new": "        auth = self._digest\n",
+    "tests": "never_sent_without_a_login"
+  },
+  {
+    "label": "soft limit: the challenge a login answered is kept",
+    "path": "custom_components/fronius_modbus/datamanager_client.py",
+    "old": "            self._challenge = challenge\n",
+    "new": "",
+    "tests": "never_sent_without_a_login"
+  },
+  {
+    "label": "soft limit: a value is signed with the last challenge",
+    "path": "custom_components/fronius_modbus/datamanager_client.py",
+    "old": "        request.headers[\"Authorization\"] = self._header(request, challenge, token)\n",
+    "new": "",
+    "tests": "never_sent_without_a_login or signed_with_the_login_of_the_read"
   }
 ]

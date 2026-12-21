@@ -101,9 +101,12 @@ def test_a_forbidden_login_is_not_sent_again(device, credentials):
     assert len(device.logins) == 1
 
 
+@pytest.mark.parametrize("open_reads", [False, True])
 @pytest.mark.parametrize("status", [401, 403])
-def test_a_refused_write_keeps_the_login(device, status):
+def test_a_refused_write_keeps_the_login(device, status, open_reads):
+    """Signed ahead, or asked for its login when the read before was not."""
     device.write_status = status
+    device.open_reads = open_reads
     client = DatamanagerClient(HOST, token=minted())
 
     with pytest.raises(ControlUnavailable) as refused:
@@ -111,6 +114,7 @@ def test_a_refused_write_keeps_the_login(device, status):
 
     assert refused.value.key == "write_failed"
     assert len(device.written) == 1
+    device.open_reads = False
     assert client.read_export_limits().soft_w is not None
 
 
@@ -325,7 +329,62 @@ def test_a_new_soft_limit_is_the_only_change(device):
     }
     assert device.written == [before]
     assert limits.soft_w == 9000.0
+    assert device.calls.count(SAVE) == 1
+
+
+def test_the_new_value_is_never_sent_without_a_login(device):
+    """Sent without one first, a write failed now and then on a Datamanager (issue 110).
+
+    The fake drops the connection after such a value: what the device does is
+    not measured.
+    """
+    device.drops_unsigned_bodies = True
+    client = DatamanagerClient(HOST, token=minted())
+
+    assert client.set_soft_limit(9000).soft_w == 9000.0
+    assert device.unsigned_bodies == 0
+    assert len(device.written) == 1
+
+
+def test_a_page_read_without_a_login_leaves_the_write_to_its_challenge(device):
+    """No challenge to sign with: the write goes as before, asked for its login.
+
+    No Datamanager seen shows this page without the login; one that did would
+    behave as before this change.
+    """
+    device.open_reads = True
+    client = DatamanagerClient(HOST, token=minted())
+
+    assert client.set_soft_limit(9000).soft_w == 9000.0
     assert device.calls.count(SAVE) == 2
+    assert device.unsigned_bodies == 1
+
+
+def test_the_write_is_signed_with_the_login_of_the_read_before(device):
+    client = DatamanagerClient(HOST, token=minted())
+
+    client.set_soft_limit(9000)
+
+    read, write, _read_back = device.logins
+    assert write["nonce"] == read["nonce"]
+    assert (read["nc"], write["nc"]) == ("00000001", "00000002")
+
+
+def test_a_write_whose_login_is_refused_is_not_sent_again(device):
+    taken = device._accepts
+
+    def refuse_the_write(request, header):
+        return request.method != "POST" and taken(request, header)
+
+    device._accepts = refuse_the_write
+    client = DatamanagerClient(HOST, token=minted())
+
+    with pytest.raises(ControlUnavailable) as failed:
+        client.set_soft_limit(9000)
+
+    assert failed.value.key == "write_failed"
+    assert device.calls.count(SAVE) == 1
+    assert device.unsigned_bodies == 0
 
 
 def test_setting_the_soft_limit_switches_it_on(device):
@@ -676,7 +735,7 @@ def test_two_writes_do_not_interleave(device):
         thread.join()
 
     asked = [method for method, _path in device.calls]
-    once = ["GET", "GET", "POST", "POST", "GET", "GET"]
+    once = ["GET", "GET", "POST", "GET", "GET"]
     assert asked == once * 3
 
 

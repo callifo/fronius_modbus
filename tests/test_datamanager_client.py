@@ -325,7 +325,44 @@ def test_a_new_soft_limit_is_the_only_change(device):
     }
     assert device.written == [before]
     assert limits.soft_w == 9000.0
-    assert device.calls.count(SAVE) == 2
+    assert device.calls.count(SAVE) == 1
+
+
+def test_the_new_value_is_never_sent_without_a_login(device):
+    """A Datamanager dropped the connection after a value sent without one (issue 110)."""
+    device.drops_unsigned_bodies = True
+    client = DatamanagerClient(HOST, token=minted())
+
+    assert client.set_soft_limit(9000).soft_w == 9000.0
+    assert device.unsigned_bodies == 0
+    assert len(device.written) == 1
+
+
+def test_the_write_is_signed_with_the_login_of_the_read_before(device):
+    client = DatamanagerClient(HOST, token=minted())
+
+    client.set_soft_limit(9000)
+
+    read, write, _read_back = device.logins
+    assert write["nonce"] == read["nonce"]
+    assert (read["nc"], write["nc"]) == ("00000001", "00000002")
+
+
+def test_a_write_whose_login_is_refused_is_not_sent_again(device):
+    taken = device._accepts
+
+    def refuse_the_write(request, header):
+        return request.method != "POST" and taken(request, header)
+
+    device._accepts = refuse_the_write
+    client = DatamanagerClient(HOST, token=minted())
+
+    with pytest.raises(ControlUnavailable) as failed:
+        client.set_soft_limit(9000)
+
+    assert failed.value.key == "write_failed"
+    assert device.calls.count(SAVE) == 1
+    assert device.unsigned_bodies == 0
 
 
 def test_setting_the_soft_limit_switches_it_on(device):
@@ -676,7 +713,7 @@ def test_two_writes_do_not_interleave(device):
         thread.join()
 
     asked = [method for method, _path in device.calls]
-    once = ["GET", "GET", "POST", "POST", "GET", "GET"]
+    once = ["GET", "GET", "POST", "GET", "GET"]
     assert asked == once * 3
 
 

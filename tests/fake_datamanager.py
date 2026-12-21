@@ -69,6 +69,11 @@ class FakeDatamanager:
         self.write_answer: Any = {"Body": {}, "Head": {"Status": {"Code": 0}}}
         self.write_status = 200
         self.lost_after_write = False
+        # Values sent before the login was answered; the device drops such a
+        # connection when asked to, so the next request on it fails.
+        self.unsigned_bodies = 0
+        self.drops_unsigned_bodies = False
+        self._dropped = False
         self._asked = 0
 
     def _accepts(self, request: requests.PreparedRequest, header: str) -> bool:
@@ -96,6 +101,9 @@ class FakeDatamanager:
 
     def send(self, adapter, request, **_options) -> requests.Response:
         self.calls.append((request.method, request.path_url))
+        if self._dropped:
+            self._dropped = False
+            raise requests.ConnectionError
         response = requests.Response()
         response.request, response.connection = request, adapter
         response.url, response.encoding = request.url, "utf-8"
@@ -108,6 +116,9 @@ class FakeDatamanager:
             text = body if isinstance(body, str) else json.dumps(body)
             response._content = text.encode()
             return response
+        if request.body and header is None:
+            self.unsigned_bodies += 1
+            self._dropped = self.drops_unsigned_bodies
         if self.unsigned_status is not None:
             response.status_code = self.unsigned_status
             response._content = b"<html>refused</html>"

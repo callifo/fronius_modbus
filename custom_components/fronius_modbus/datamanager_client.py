@@ -64,6 +64,8 @@ class StandardDigest(AuthBase):
         self.unknown_challenge = False
         self._nonce = ""
         self._nonce_count = 0
+        # The last challenge a login answered, to sign a request ahead.
+        self._challenge: dict[str, str] | None = None
 
     def __call__(self, request: requests.PreparedRequest) -> requests.PreparedRequest:
         """Answer a challenge to this request."""
@@ -93,12 +95,28 @@ class StandardDigest(AuthBase):
         second.request = answered
         if second.status_code not in REFUSED:
             self.token = {"realm": challenge["realm"], "token": token}
+            self._challenge = challenge
         elif request.method == "GET":
             # Not sent again: the device may lock the login after a few tries.
             # A write comes after a read it let in: refusing it is no wrong
             # password.
             self._password, self.token = "", None
         return second
+
+    def ahead(self, request: requests.PreparedRequest) -> requests.PreparedRequest:
+        """Sign the request with the last challenge, before the device asks.
+
+        A value sent without a login, then again signed on the same connection,
+        failed now and then with a connection error and was not taken (issue
+        110). Every other client seen signs its write before sending it.
+        """
+        challenge = self._challenge
+        token = None if challenge is None else self._token_for(challenge["realm"])
+        if challenge is None or token is None:
+            return self(request)
+        self.unknown_challenge = False
+        request.headers["Authorization"] = self._header(request, challenge, token)
+        return request
 
     def _token_for(self, realm: str) -> str | None:
         """What the login for ``realm`` is made from; None where nothing fits it."""
@@ -303,10 +321,12 @@ class DatamanagerClient:
     def _request(
         self, method: str, query: str = "", payload: Any = None
     ) -> requests.Response:
+        # A value goes out signed; sent without a login first, it was not always taken.
+        auth = self._digest if payload is None else self._digest.ahead
         response = _http(
             method,
             f"{self._url}{query}",
-            auth=self._digest,
+            auth=auth,
             json=payload,
             timeout=TIMEOUT,
         )

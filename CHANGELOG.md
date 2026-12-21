@@ -7,6 +7,7 @@
 - When a Datamanager does not confirm a new export limit, the debug log now shows what it answered (issue 110).
 
 ### Fixed
+- A new export limit for a Datamanager is now sent together with the login, as other tools do. Sent without it first, the write sometimes failed with *The Datamanager did not confirm the new export limit*, and the old value stayed (issue 110).
 - The technician's login on a Datamanager now also reads the login challenge from the header Fronius' web interfaces use for it. A Datamanager that sends it only there refused the login with *Failed to connect* (issue 110).
 
 ## 1.5.0b1

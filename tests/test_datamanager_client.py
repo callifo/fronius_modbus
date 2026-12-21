@@ -101,9 +101,12 @@ def test_a_forbidden_login_is_not_sent_again(device, credentials):
     assert len(device.logins) == 1
 
 
+@pytest.mark.parametrize("open_reads", [False, True])
 @pytest.mark.parametrize("status", [401, 403])
-def test_a_refused_write_keeps_the_login(device, status):
+def test_a_refused_write_keeps_the_login(device, status, open_reads):
+    """Signed ahead, or asked for its login when the read before was not."""
     device.write_status = status
+    device.open_reads = open_reads
     client = DatamanagerClient(HOST, token=minted())
 
     with pytest.raises(ControlUnavailable) as refused:
@@ -111,6 +114,7 @@ def test_a_refused_write_keeps_the_login(device, status):
 
     assert refused.value.key == "write_failed"
     assert len(device.written) == 1
+    device.open_reads = False
     assert client.read_export_limits().soft_w is not None
 
 

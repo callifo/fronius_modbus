@@ -30,7 +30,7 @@ See [Entities](https://github.com/callifo/fronius_modbus/wiki/Entities) and [Bat
 
 - Home Assistant 2026.9.0 or newer. The integration depends on the built-in `modbus` integration for its connection.
 - Modbus TCP enabled on the inverter. The setup can enable it for you when a Web API password is provided, except on a Datamanager.
-- Optional: the password of a local Web API role. Without it the integration runs on Modbus alone; see [Web API](https://github.com/callifo/fronius_modbus/wiki/Web-API) in the wiki.
+- Optional: the password of a local Web API role. Without it the integration reads and controls over Modbus and adds what the web interface shows without a login; see [Web API](https://github.com/callifo/fronius_modbus/wiki/Web-API) in the wiki.
 
 ## Supported devices
 
@@ -40,7 +40,7 @@ Users of this integration and of redpomodoro/fronius_modbus ran it, mostly in ve
 
 Tauro models (Tauro ECO included) should work the same way: Fronius publishes the same SunSpec register maps for them, without the storage model. There are no reports yet.
 
-Older Fronius inverters with a Datamanager (the SnapINverter family: Symo, Primo, Eco, Galvo without GEN24, and the Symo Hybrid) are set up *Without the web API (Modbus only)* or with the technician role, which logs in as the Datamanager's `service` user and reads and sets its export limit. Without a meter, the limit applies to what the system generates (Fronius' manual). The customer role opens nothing there; the setup says so. Switch Modbus TCP on in the Datamanager first. If it uses the `float` SunSpec model type, the setup asks whether to switch it to `int+SF`; not for split-phase inverters, which are not read after the switch. The Datamanager's smart meters are read where Fronius' manual places them. With several inverters on one Datamanager, set up its address once for each of them: the setup asks for the inverter's number. The meters, `Load`, the site sensors and the export limit belong to one entry, the first one set up, and only that entry can use the technician role. Disabling that entry hides them; after deleting it, another entry takes them over at its next start. So far this is confirmed on one inverter, a Symo 8.2-3-M: its Modbus values, the technician's login, and reading and setting the export limit. There is no report yet on the smart meters.
+Older Fronius inverters with a Datamanager (the SnapINverter family: Symo, Primo, Eco, Galvo without GEN24, and the Symo Hybrid) are set up *Without the web API (Modbus only)* or with the technician role, which logs in as the Datamanager's `service` user and reads and sets its export limit. Without a meter, the limit applies to what the system generates (Fronius' manual). The customer role opens nothing there; the setup says so. Switch Modbus TCP on in the Datamanager first. If it uses the `float` SunSpec model type, the setup asks whether to switch it to `int+SF`; not for split-phase inverters, which are not read after the switch. The Datamanager's smart meters are read where Fronius' manual places them. With several inverters on one Datamanager, set up its address once for each of them: the setup asks for the inverter's number. The meters, `Load`, the site sensors and the export limit belong to one entry, the first one set up, and only that entry can use the technician role. Disabling that entry hides them; after deleting it, another entry takes them over at its next start. So far this is confirmed on one inverter, a Symo 8.2-3-M: its Modbus values, the technician's login, and reading and setting the export limit. There is no report yet on the smart meters. All of this is from 1.5.0b1 on; up to 1.4.2, only the Datamanager's inverter 1 is read, without its meters and without a login.
 
 ## Coming from 0.3.x
 
@@ -97,7 +97,7 @@ Every parameter, discovery, the Modbus IP restriction and reconfiguring are in [
 2. Settings -> Devices & services -> Fronius Modbus -> the entry's menu -> Delete.
 3. The stored Web API token for the entry's host and role is deleted with it, unless another entry still uses them.
 4. The Modbus settings the integration wrote on the inverter (Modbus TCP, SunSpec mode, *Allow Control*, *Restrict Control*, port and addresses) stay as they are; change them in the inverter's web UI if you no longer need them.
-5. If you installed it from the Marketplace or HACS, uninstall it there as well.
+5. After deleting the last entry: if you installed it from the Marketplace or HACS, uninstall it there as well.
 
 ## References
 

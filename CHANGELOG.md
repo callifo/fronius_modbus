@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.5.0b2
+
+Released 2026-12-22. On an older inverter with a Datamanager, the technician's login and setting the export limit now work; both are confirmed on one inverter, a Symo 8.2-3-M.
 
 ### Changed
 - When a login fails with *Failed to connect*, the debug log now says why.

@@ -122,6 +122,13 @@ foreach ($secret in @('31000000000000017', '12:34:56', '3100000000000000019')) {
 }
 Assert-True ($device.Contains('4,071,594')) "a part number is kept: $device"
 
+# Firmware 1.43.7-1 names the Wi-Fi access point; its address tells where it stands.
+foreach ($accessPoint in @('02:00:5e:10:00:01', '02-00-5E-10-00-01', '02005e100001', '0200.5e10.0001')) {
+    $out = Protect-One "{`"network`":{`"bssid`":`"$accessPoint`",`"signal_strength_dBm`":-60}}"
+    Assert-True (-not $out.Contains($accessPoint)) "the access point $accessPoint is redacted: $out"
+    Assert-True ($out.Contains('"signal_strength_dBm":-60')) "the signal strength is kept: $out"
+}
+
 $ipv6 = Protect-One '{"a":"2001:db8:85a3::8a2e:370:7334","b":"FE80::1","c":"2001:0db8:0000:0000:0000:ff00:0042:8329"}'
 foreach ($secret in @('2001:db8', 'FE80', '0042:8329')) {
     Assert-True (-not $ipv6.Contains($secret)) "the IPv6 address $secret is redacted: $ipv6"

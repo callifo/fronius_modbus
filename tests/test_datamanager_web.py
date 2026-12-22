@@ -12,7 +12,6 @@ from custom_components.fronius_modbus.const import (
     CONF_DATAMANAGER,
     CONF_INVERTER_UNIT_ID,
     DOMAIN,
-    entity_prefix,
 )
 from custom_components.fronius_modbus.datamanager_client import (
     EXPORT_LIMIT_PATH,
@@ -26,7 +25,6 @@ from custom_components.fronius_modbus.fronius_modbus_api.storage import Extended
 from custom_components.fronius_modbus.token_store import async_get_token_store
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .conftest import INVERTER_UNIT_ID
@@ -311,16 +309,9 @@ async def test_the_diagnostics_hold_the_limits(hass, device):
 
 
 async def number_entry(hass):
-    """An entry whose soft limit number the owner switched on."""
+    """An entry with the technician's login, and so with the soft limit number."""
     await log_in(hass)
     entry = technician_entry(hass)
-    er.async_get(hass).async_get_or_create(
-        "number",
-        DOMAIN,
-        f"{entity_prefix(entry.entry_id)}_export_soft_limit",
-        config_entry=entry,
-        disabled_by=None,
-    )
     await setup_entry(hass, entry)
     return entry
 
@@ -337,17 +328,13 @@ async def set_number(hass, entry, value: float) -> None:
     )
 
 
-async def test_the_soft_limit_number_is_off_until_it_is_switched_on(hass, device):
-    """On the one device it was tried on, some writes stay unconfirmed."""
+async def test_the_soft_limit_number_is_there_after_the_login(hass, device):
     await log_in(hass)
     entry = technician_entry(hass)
 
     await setup_entry(hass, entry)
 
-    row = er.async_get(hass).async_get(
-        entity_id_for(hass, entry, "number", "export_soft_limit")
-    )
-    assert row.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert state_of(hass, entry, "export_soft_limit", "number") == "14500.0"
 
 
 async def test_the_soft_limit_is_set_and_shown(hass, device):
@@ -461,6 +448,23 @@ async def test_a_write_given_up_by_its_caller_still_goes_first(
 
     assert soft_limit_on(device) == 8000
     assert state_of(hass, entry, "export_soft_limit", "number") == "8000.0"
+
+
+async def test_a_burst_writes_its_first_and_its_last_value(hass, device, monkeypatch):
+    """Each write takes the device seconds; ten quick steps must not queue up."""
+    entry = await number_entry(hass)
+    held = HeldWrite(monkeypatch)
+
+    burst = []
+    for watts in (9000, 8000, 7000, 6000):
+        burst.append(hass.async_create_task(set_number(hass, entry, watts)))
+        await asyncio.sleep(0.05)
+    await held.let_go(hass)
+    await asyncio.gather(*burst)
+
+    assert len(device.written) == 2
+    assert soft_limit_on(device) == 6000
+    assert state_of(hass, entry, "export_soft_limit", "number") == "6000.0"
 
 
 @pytest.mark.parametrize("spelling", ["DM.EXAMPLE", "http://dm.Example"])

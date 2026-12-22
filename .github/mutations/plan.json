@@ -4823,11 +4823,11 @@
     "tests": "nobody_confirmed"
   },
   {
-    "label": "soft limit: the number is off by default",
+    "label": "soft limit: the number is on by default",
     "path": "custom_components/fronius_modbus/datamanager_entities.py",
-    "old": "    entity_registry_enabled_default=False,\n)\n\n\ndef number_descriptions(",
-    "new": "    entity_registry_enabled_default=True,\n)\n\n\ndef number_descriptions(",
-    "tests": "off_until_it_is_switched_on"
+    "old": "    native_unit_of_measurement=\"W\",\n)\n\n\ndef number_descriptions(",
+    "new": "    native_unit_of_measurement=\"W\",\n    entity_registry_enabled_default=False,\n)\n\n\ndef number_descriptions(",
+    "tests": "number_is_there_after_the_login"
   },
   {
     "label": "soft limit: the number ends at the ceiling",
@@ -4895,9 +4895,16 @@
   {
     "label": "soft limit: writes go out in the order asked for",
     "path": "custom_components/fronius_modbus/datamanager_web.py",
-    "old": "        async with self._write_turn:\n            await self._async_write(watts)\n",
+    "old": "        async with turn.lock:\n            if number != turn.newest:\n                return\n            await self._async_write(watts)\n",
     "new": "        await self._async_write(watts)\n",
     "tests": "last_value_asked_for_is_the_one_kept"
+  },
+  {
+    "label": "soft limit: a value overtaken while it waits is not written",
+    "path": "custom_components/fronius_modbus/datamanager_web.py",
+    "old": "            if number != turn.newest:\n                return\n",
+    "new": "",
+    "tests": "burst_writes_its_first_and_its_last"
   },
   {
     "label": "soft limit: a write given up by its caller runs to its end",
@@ -4910,7 +4917,7 @@
     "label": "soft limit: the order of writes outlasts a reload",
     "path": "custom_components/fronius_modbus/datamanager_web.py",
     "old": "        self._write_turn = _write_turn(hass, host)\n",
-    "new": "        self._write_turn = asyncio.Lock()\n",
+    "new": "        self._write_turn = _WriteTurn()\n",
     "tests": "write_from_before_a_reload_goes_first"
   },
   {
@@ -4923,8 +4930,8 @@
   {
     "label": "soft limit: every spelling of a host shares one write turn",
     "path": "custom_components/fronius_modbus/datamanager_web.py",
-    "old": "    return turns.setdefault(canonical_host(host), asyncio.Lock())\n",
-    "new": "    return turns.setdefault(host, asyncio.Lock())\n",
+    "old": "    return turns.setdefault(canonical_host(host), _WriteTurn())\n",
+    "new": "    return turns.setdefault(host, _WriteTurn())\n",
     "tests": "spelled_another_way_shares_its_write_turn"
   },
   {

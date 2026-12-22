@@ -147,8 +147,6 @@ _SOFT_LIMIT = FroniusNumberDescription(
     native_step=1,
     mode=NumberMode.BOX,
     native_unit_of_measurement="W",
-    # On the one device it was tried on, some writes stay unconfirmed (issue 110).
-    entity_registry_enabled_default=False,
 )
 
 

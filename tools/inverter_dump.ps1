@@ -96,7 +96,7 @@ $Redacted = '<redacted>'
 # Everything beneath these keys is replaced; a value right under one is also
 # replaced wherever else it appears. A field's description (_psk_meta) names
 # its type, not its value, and stays.
-$SensitiveKey = '^(?!_\w*_meta$)(serial|serialNumber|UniqueID|UniqueIdentifier|systemName|CustomName|hostname|hw_address|mac|ssid|ip|ipAddress|dns|nameservers|gateway|e-?mail|latitude|longitude|street|city|zip|postalCode|\w*(passw|secret|apikey|privatekey|psk)\w*|\w*token)$'
+$SensitiveKey = '^(?!_\w*_meta$)(serial|serialNumber|UniqueID|UniqueIdentifier|systemName|CustomName|hostname|hw_address|mac|b?ssid|ip|ipAddress|dns|nameservers|gateway|e-?mail|latitude|longitude|street|city|zip|postalCode|\w*(passw|secret|apikey|privatekey|psk)\w*|\w*token)$'
 # Replaced like the keys above, but not elsewhere: a city is part of other
 # words, as Paris is of "comparison".
 $SensitiveHereKey = '^(timezone|TimezoneLocation)$'

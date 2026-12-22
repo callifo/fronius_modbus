@@ -4823,11 +4823,11 @@
     "tests": "nobody_confirmed"
   },
   {
-    "label": "soft limit: the number is off by default",
+    "label": "soft limit: the number is on by default",
     "path": "custom_components/fronius_modbus/datamanager_entities.py",
-    "old": "    entity_registry_enabled_default=False,\n)\n\n\ndef number_descriptions(",
-    "new": "    entity_registry_enabled_default=True,\n)\n\n\ndef number_descriptions(",
-    "tests": "off_until_it_is_switched_on"
+    "old": "    native_unit_of_measurement=\"W\",\n)\n\n\ndef number_descriptions(",
+    "new": "    native_unit_of_measurement=\"W\",\n    entity_registry_enabled_default=False,\n)\n\n\ndef number_descriptions(",
+    "tests": "number_is_there_after_the_login"
   },
   {
     "label": "soft limit: the number ends at the ceiling",

@@ -12,7 +12,6 @@ from custom_components.fronius_modbus.const import (
     CONF_DATAMANAGER,
     CONF_INVERTER_UNIT_ID,
     DOMAIN,
-    entity_prefix,
 )
 from custom_components.fronius_modbus.datamanager_client import (
     EXPORT_LIMIT_PATH,
@@ -26,7 +25,6 @@ from custom_components.fronius_modbus.fronius_modbus_api.storage import Extended
 from custom_components.fronius_modbus.token_store import async_get_token_store
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .conftest import INVERTER_UNIT_ID
@@ -311,16 +309,9 @@ async def test_the_diagnostics_hold_the_limits(hass, device):
 
 
 async def number_entry(hass):
-    """An entry whose soft limit number the owner switched on."""
+    """An entry with the technician's login, and so with the soft limit number."""
     await log_in(hass)
     entry = technician_entry(hass)
-    er.async_get(hass).async_get_or_create(
-        "number",
-        DOMAIN,
-        f"{entity_prefix(entry.entry_id)}_export_soft_limit",
-        config_entry=entry,
-        disabled_by=None,
-    )
     await setup_entry(hass, entry)
     return entry
 

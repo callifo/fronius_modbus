@@ -5,6 +5,7 @@
 ### Changed
 - When a login fails with *Failed to connect*, the debug log now says why.
 - When a Datamanager does not confirm a new export limit, the debug log now shows what it answered (issue 110).
+- On a Datamanager with the technician role, the number `Export soft limit` is on by default: setting it is confirmed on one inverter, a Symo 8.2-3-M (issue 110). If you set up the entry with 1.5.0b1, the number stays off until you enable it.
 - When you change `Export soft limit` on a Datamanager several times in quick succession, only the first and the last value are written.
 
 ### Fixed

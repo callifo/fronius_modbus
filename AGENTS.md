@@ -92,6 +92,7 @@ All paths below are under `custom_components/fronius_modbus/`.
 | Device library | `fronius_modbus_api/` (`device`, `storage`, `controls`, `writes`, `sunspec_models`, `exceptions`) | No `homeassistant` or `voluptuous` import, ever. Raises `ControlRefused` / `ControlUnavailable` with a translation key. |
 | Pure parsers | `derived`, `component_readings`, `inverter_events`, `energy_outputs`, `meter_topology`, `export_limit`, `web_errors`, `froniuswebclient` | No Home Assistant. `froniuswebclient` is synchronous `requests`, run in the executor. |
 | Runtime | `coordinator` (Modbus, fast meter power and web coordinators, `FroniusRuntimeData`), `web_control` (web writes, their serialisation, repair issue) | |
+| Datamanager | `datamanager` (detection, what its inverters share), `datamanager_client` (export limit page, no Home Assistant), `datamanager_web` (its coordinator and writes), `datamanager_entities` | An older inverter's web interface: other login and paths than a GEN24. |
 | Entities | `descriptions` (dataclass types), `entities` (the table), `mppt_entities`, `energy_output_entities`, `event_entities`, `entity` | Behaviour is data: each row carries `value_fn`, `exists_fn`, `available_fn`, `set_fn`. |
 | Platforms | `sensor`, `number`, `select`, `switch`, `button`, `event` | Thin. They build entities from `entities.*_descriptions(runtime)`. |
 | Lifecycle | `__init__`, `config_flow`, `flow_*`, `discovery`, `migrations`, `adoption`, `repairs`, `diagnostics`, `token_store` | |
@@ -139,7 +140,7 @@ by the mutation plan.
 
 - Do not reorder the writes in `StorageControl.set_mode` or `_write_rate`
   (rates first, `StorCtl_Mod` last). The firmware refuses an invalid window.
-- Do not add a read-back after a write. A GEN24 refuses reads for a moment
+- Do not add a read-back after a Modbus write. A GEN24 refuses reads for a moment
   after one. Reads that matter happen before the first write; the following
   polls confirm.
 - The AC limit and power factor pulse their enable flag off and on around the

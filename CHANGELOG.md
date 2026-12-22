@@ -5,6 +5,7 @@
 ### Changed
 - When a login fails with *Failed to connect*, the debug log now says why.
 - When a Datamanager does not confirm a new export limit, the debug log now shows what it answered (issue 110).
+- When you change `Export soft limit` on a Datamanager several times in quick succession, only the first and the last value are written.
 
 ### Fixed
 - Setting the export limit on a Datamanager sometimes failed with *The Datamanager did not confirm the new export limit*, and the old value stayed (issue 110). The value is now sent together with the login, as other tools that write this page do; before, it went out without the login first.

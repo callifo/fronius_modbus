@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass, field
 from datetime import timedelta
 import logging
 
@@ -32,16 +33,24 @@ MINIMUM_INTERVAL_SECONDS = 60
 _WRITE_TURNS_DATA_KEY = "datamanager_write_turns"
 
 
-def _write_turn(hass: HomeAssistant, host: str) -> asyncio.Lock:
-    """The lock a write to ``host`` waits for; it wakes its waiters in order.
+@dataclass
+class _WriteTurn:
+    """The lock a write waits for, and the number of the newest write asked for."""
+
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    newest: int = 0
+
+
+def _write_turn(hass: HomeAssistant, host: str) -> _WriteTurn:
+    """The turn a write to ``host`` waits for; its lock wakes the waiters in order.
 
     One per host, kept across reloads: a reloaded entry has a new coordinator
     while a write of the old one may still be on its way. Keyed like the stored
     login, so that a host reconfigured in another spelling keeps its turn.
     """
     domain_data = hass.data.setdefault(DOMAIN, {})
-    turns: dict[str, asyncio.Lock] = domain_data.setdefault(_WRITE_TURNS_DATA_KEY, {})
-    return turns.setdefault(canonical_host(host), asyncio.Lock())
+    turns: dict[str, _WriteTurn] = domain_data.setdefault(_WRITE_TURNS_DATA_KEY, {})
+    return turns.setdefault(canonical_host(host), _WriteTurn())
 
 
 def _report_a_write_nobody_waits_for(write: asyncio.Task[None]) -> None:
@@ -110,7 +119,9 @@ class DatamanagerWebCoordinator(DataUpdateCoordinator[ExportLimits]):
 
         Writes go out in the order they were asked for, also across a reload,
         and one its caller gave up runs to its end first: its thread cannot be
-        stopped, and a later value would otherwise be overwritten by it.
+        stopped, and a later value would otherwise be overwritten by it. A
+        value that still waits when a newer one is asked for is not written:
+        each write takes the device seconds.
         """
         write = self.hass.async_create_task(self._async_write_in_turn(watts))
         try:
@@ -121,7 +132,12 @@ class DatamanagerWebCoordinator(DataUpdateCoordinator[ExportLimits]):
         write.result()
 
     async def _async_write_in_turn(self, watts: int) -> None:
-        async with self._write_turn:
+        turn = self._write_turn
+        turn.newest += 1
+        number = turn.newest
+        async with turn.lock:
+            if number != turn.newest:
+                return
             await self._async_write(watts)
 
     async def _async_write(self, watts: int) -> None:

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- `tools/inverter_dump.bat` now always redacts the address of the Wi-Fi access point (`bssid`), which inverters with firmware 1.43.7-1 report. Until now it did so only when the address was written with colons or hyphens.
+
 ## 1.5.0b2
 
 Released 2026-12-22. On an older inverter with a Datamanager, the technician's login and setting the export limit now work; both are confirmed on one inverter, a Symo 8.2-3-M.
